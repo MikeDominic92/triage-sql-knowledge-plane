@@ -753,6 +753,30 @@
     border: 0;
   }
 
+  /* Full-size touch target parked above the viewport; slides in on keyboard focus. */
+  .skip-link {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 70;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 16px;
+    border-radius: var(--radius-md);
+    background: var(--surface-pane);
+    color: var(--ink-primary);
+    box-shadow: var(--shadow-pop);
+    font-weight: 550;
+    white-space: nowrap;
+    transform: translateY(calc(-100% - 24px));
+    transition: transform 140ms ease-out;
+  }
+  .skip-link:focus,
+  .skip-link:focus-visible {
+    transform: none;
+  }
 }
 
 @layer layouts {

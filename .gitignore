@@ -14,7 +14,7 @@ venv/
 node_modules/
 frontend/dist/
 frontend/dist-demo/
-qa-craft/.tmp/
+qa-craft/
 e2e/playwright-report/
 e2e/test-results/
 evals/results/*.tmp

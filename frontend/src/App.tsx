@@ -164,7 +164,7 @@ export default function App() {
 
   return (
     <AppContext.Provider value={ctx}>
-      <a href="#workspace" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-md focus:bg-pane focus:p-3">
+      <a href="#workspace" className="skip-link">
         Skip to workspace
       </a>
       <div className="shell">
