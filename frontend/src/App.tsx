@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EvalDrawer } from "./components/EvalDrawer";
+import { GlanceStrip } from "./components/GlanceStrip";
 import { TourDrawer } from "./components/TourDrawer";
 import { Loading } from "./components/ui";
 import { NAV, WorkspaceRail } from "./components/WorkspaceRail";
 import { createApi, type Api } from "./lib/api";
-import { AppContext, VIEW_IDS, type AppCtx, type ViewId } from "./lib/context";
+import { AppContext, VIEW_IDS, type AppCtx, type DemoKind, type DemoRequest, type ViewId } from "./lib/context";
+import { DEMO_VIEW } from "./lib/glance";
 import { isTypingTarget, overlayOpen } from "./lib/keys";
 import { DEFAULT_PROFILE, PROFILES } from "./lib/mockData";
 import { applyTheme, hasStoredTheme, readTheme, type Theme } from "./lib/theme";
@@ -54,6 +56,9 @@ export default function App() {
   const [evalOpen, setEvalOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
   const [message, setMessage] = useState("");
+  const [demo, setDemo] = useState<DemoRequest | null>(null);
+  const [takeaway, setTakeaway] = useState<string | null>(null);
+  const demoSeq = useRef(0);
   const msgTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -112,18 +117,31 @@ export default function App() {
 
   const setProfile = useCallback((p: ProfileId) => {
     setProfileState(p);
+    setDemo(null);
+    setTakeaway(null);
   }, []);
   const setView = useCallback((v: ViewId) => {
     setViewState(v);
     window.scrollTo({ top: 0 });
   }, []);
 
+  const startDemo = useCallback((kind: DemoKind) => {
+    demoSeq.current += 1;
+    setTakeaway(null);
+    setViewState(DEMO_VIEW[kind]);
+    setDemo({ kind, nonce: demoSeq.current });
+  }, []);
+  const finishDemo = useCallback((nonce: number, text: string) => {
+    setDemo((d) => (d && d.nonce === nonce ? null : d));
+    if (nonce === demoSeq.current) setTakeaway(text);
+  }, []);
+
   const ctx: AppCtx | null = useMemo(
     () => api && {
       api, profile, profiles, profileMeta: profiles.find((p) => p.id === profile), setProfile, view, setView,
-      dataVersion, bump: () => setDataVersion((v) => v + 1), announce,
+      dataVersion, bump: () => setDataVersion((v) => v + 1), announce, demo, startDemo, finishDemo,
     },
-    [api, profile, profiles, setProfile, view, setView, dataVersion, announce],
+    [api, profile, profiles, setProfile, view, setView, dataVersion, announce, demo, startDemo, finishDemo],
   );
 
   if (!ctx) {
@@ -192,6 +210,8 @@ export default function App() {
               <p className="mt-0.5 truncate text-sm text-ink-2" title={meta?.tagline} data-testid="profile-tagline">{meta?.tagline}</p>
             </div>
           </header>
+
+          <GlanceStrip key={profile} takeaway={takeaway} />
 
           <section aria-label={viewLabel} data-testid={`panel-${view}`} key={view}>
             {VIEWS[view]()}

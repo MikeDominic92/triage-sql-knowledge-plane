@@ -280,8 +280,8 @@ export function ArchitectureCard({ capture = false }: { capture?: boolean }) {
           <div className="flex min-w-0 items-center gap-3">
             <span className="hidden sm:block"><BrandMark size={capture ? 44 : 36} /></span>
             <div className="min-w-0">
-              <h2 id="arch-title" className={capture ? "text-2xl font-semibold tracking-tight" : "text-lg font-semibold tracking-tight"}>ResolveGraph architecture and proof graph</h2>
-              <p className="prose-read text-sm text-ink-2">Deterministic safety before generation. Every external action waits for a human and leaves a hash chained receipt.</p>
+              <h2 id="arch-title" className={capture ? "text-2xl font-semibold tracking-tight" : "text-lg font-semibold tracking-tight"}>How ResolveGraph works</h2>
+              <p className="prose-read text-sm text-ink-2">Safety rules run before any reply is written. Every outgoing action waits for a person and leaves a tamper-proof log entry.</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">

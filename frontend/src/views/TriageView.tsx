@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { presetForLayer, RUN_HINT, SqlBlocked, SqlEditor, SqlResultTable, useSqlRunner } from "../components/Sql";
 import { Badge, CopyButton, ErrorNote, LayerBadge, Loading, RouteBadge, TraceList } from "../components/ui";
 import { useAsync } from "../hooks/useAsync";
-import { useApp } from "../lib/context";
+import { useApp, useDemo } from "../lib/context";
+import { TAKEAWAY } from "../lib/glance";
 import { fixed, LAYER_LABEL, layerKey, ROUTE_LABEL, ROUTE_TONE } from "../lib/format";
 import { isTypingTarget, overlayOpen } from "../lib/keys";
 import type { DecideResponse, Decision, Layer, ReceiptsVerify, Route, SqlResult, Ticket } from "../lib/types";
@@ -13,9 +14,9 @@ import { deriveSteps, ReceiptBlock, slackSummary } from "./triageParts";
 
 const FILTERS: Array<{ id: "all" | Route; label: string }> = [
   { id: "all", label: "All" },
-  { id: "grounded_answer", label: "Grounded" },
-  { id: "escalate", label: "Escalate" },
-  { id: "clarify", label: "Clarify" },
+  { id: "grounded_answer", label: "Answered" },
+  { id: "escalate", label: "Escalated" },
+  { id: "clarify", label: "Unclear" },
   { id: "never_answer", label: "Blocked" },
 ];
 
@@ -97,6 +98,18 @@ export function TriageView() {
     }
   }
 
+  // At a glance showcases: open the first blocked or first answered ticket.
+  const showcase = (route: Route, takeaway: string) => () => {
+    const hit = tickets.find((t) => ticketRoute(t) === route);
+    if (!hit) return TAKEAWAY.failed;
+    setFilter("all");
+    setQuery("");
+    pick(hit.id);
+    return takeaway;
+  };
+  useDemo("blocked", tickets.length > 0, showcase("never_answer", TAKEAWAY.blocked));
+  useDemo("answer", tickets.length > 0, showcase("grounded_answer", TAKEAWAY.answer));
+
   const ticket = tickets.find((t) => t.id === selected) ?? null;
 
   return (
@@ -105,7 +118,7 @@ export function TriageView() {
         <section className="desk-queue" aria-labelledby="queue-title">
           <div className="pane-head">
             <h2 id="queue-title" className="pane-title flex items-center gap-2">
-              Queue <span className="num text-sm font-normal text-ink-2" data-testid="queue-count">{visible.length === tickets.length ? tickets.length : `${visible.length} of ${tickets.length}`}</span>
+              Support queue <span className="num text-sm font-normal text-ink-2" data-testid="queue-count">{visible.length === tickets.length ? tickets.length : `${visible.length} of ${tickets.length}`}</span>
             </h2>
             <button type="button" className="btn btn-secondary" onClick={() => setTestOpen(true)} data-testid="open-test-ticket">
               <Plus aria-hidden />
@@ -131,15 +144,13 @@ export function TriageView() {
               />
               <kbd className="kbd pointer-events-none absolute right-2 top-1/2 hidden -translate-y-1/2 lg:inline-flex" aria-hidden>/</kbd>
             </label>
-            <div className="seg-scroll">
-              <div className="seg" role="group" aria-label="Filter by route">
-                {FILTERS.map((f) => (
-                  <button key={f.id} type="button" className="seg-item" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} title={f.id === "all" ? "All routes" : `${ROUTE_LABEL[f.id]} route`} data-testid={`filter-${f.id}`}>
-                    {f.label}
-                    {f.id !== "all" && <span className="num">{counts[f.id] ?? 0}</span>}
-                  </button>
-                ))}
-              </div>
+            <div className="seg" role="group" aria-label="Filter by outcome">
+              {FILTERS.map((f) => (
+                <button key={f.id} type="button" className="seg-item" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)} title={f.id === "all" ? "All tickets" : ROUTE_LABEL[f.id]} data-testid={`filter-${f.id}`}>
+                  {f.label}
+                  {f.id !== "all" && <span className="num">{counts[f.id] ?? 0}</span>}
+                </button>
+              ))}
             </div>
           </div>
           <div className="desk-scroll" data-testid="ticket-rail">
@@ -263,7 +274,7 @@ function TicketDesk({ ticket, sqlOpen, onSqlOpen, onRouted, onDecided }: {
               data-testid="inspect-sql"
             >
               <Database aria-hidden />
-              Inspect in SQL
+              Check the Data
             </button>
             <CopyButton
               text={() => slackSummary(ticket, r, { edited, receipt: result, sql: sqlProof })}
@@ -281,7 +292,7 @@ function TicketDesk({ ticket, sqlOpen, onSqlOpen, onRouted, onDecided }: {
         <p className="prose-read mt-2 whitespace-pre-line text-ink-2">{ticket.body}</p>
         {layer !== "none" && (
           <p className="mt-2.5 flex items-center gap-2 text-xs text-ink-2">
-            Root cause layer <LayerBadge layer={layer} />
+            Problem started in <LayerBadge layer={layer} />
           </p>
         )}
       </header>
@@ -296,12 +307,12 @@ function TicketDesk({ ticket, sqlOpen, onSqlOpen, onRouted, onDecided }: {
                 <h3 id="draft-title" className="text-sm font-semibold">
                   <label htmlFor="draft-reply">Draft reply</label>
                 </h3>
-                {r && <Badge tone={edited ? "warn" : "pass"}>{edited ? "Edited" : "Zero edit"}</Badge>}
+                {r && <Badge tone={edited ? "warn" : "pass"}>{edited ? "Edited" : "No edits needed"}</Badge>}
               </div>
               {r && <CopyButton text={() => draft} label="Copy Reply" className="btn btn-ghost" testId="copy-reply" />}
             </div>
-            <p className="mt-0.5 text-sm text-ink-2">Nothing leaves this desk until a human approves, and approval only records a receipt.</p>
-            {run.loading && !r && <Loading label="Running the five step pipeline" />}
+            <p className="mt-0.5 text-sm text-ink-2">Nothing is sent until a person approves, and every decision is logged.</p>
+            {run.loading && !r && <Loading label="Running the five safety checks" />}
             {run.error && <div className="mt-3"><ErrorNote message={run.error} /></div>}
             {r && (
               <>
@@ -309,7 +320,7 @@ function TicketDesk({ ticket, sqlOpen, onSqlOpen, onRouted, onDecided }: {
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                   <button type="button" className="btn btn-primary btn-wrap" onClick={() => decide("approve")} disabled={!!busy} data-testid="approve-receipt">
                     <UserCheck aria-hidden />
-                    {busy === "approve" ? "Recording receipt" : "Approve and Record Receipt"}
+                    {busy === "approve" ? "Logging approval" : "Approve and Log Decision"}
                   </button>
                   <button type="button" className="btn btn-secondary" onClick={() => decide("reject")} disabled={!!busy} data-testid="reject">
                     <ThumbsDown aria-hidden />
@@ -338,8 +349,8 @@ function TicketDesk({ ticket, sqlOpen, onSqlOpen, onRouted, onDecided }: {
 
         <div className="detail-side">
           <section className="px-4 py-4 lg:px-5" aria-labelledby="trace-title" data-testid="pipeline-trace">
-            <h3 id="trace-title" className="text-sm font-semibold">Pipeline trace</h3>
-            <p className="mt-0.5 text-sm text-ink-2">Five checks run in order before any draft exists.</p>
+            <h3 id="trace-title" className="text-sm font-semibold">How this ticket was handled</h3>
+            <p className="mt-0.5 text-sm text-ink-2">Five checks run in order before any reply is drafted.</p>
             <div className="mt-3">
               {run.loading && !r && <Loading label="Tracing" />}
               {r && <TraceList steps={steps} coverage={r.coverage_score} />}
@@ -347,9 +358,9 @@ function TicketDesk({ ticket, sqlOpen, onSqlOpen, onRouted, onDecided }: {
           </section>
 
           <section className="border-t border-line px-4 py-4 lg:px-5" aria-labelledby="cite-title">
-            <h3 id="cite-title" className="text-sm font-semibold">Grounded citations</h3>
-            <p className="mt-0.5 text-sm text-ink-2">Every claim sentence maps to a knowledge base key.</p>
-            {r && r.citations.length === 0 && <p className="mt-3 text-sm text-ink-2">No citations: this route makes no knowledge claims.</p>}
+            <h3 id="cite-title" className="text-sm font-semibold">Sources used</h3>
+            <p className="mt-0.5 text-sm text-ink-2">Every claim links to a verified guide.</p>
+            {r && r.citations.length === 0 && <p className="mt-3 text-sm text-ink-2">No sources needed: this reply makes no factual claims.</p>}
             {r && r.citations.length > 0 && (
               <ul className="rows mt-2">
                 {r.citations.map((c) => (
@@ -374,7 +385,7 @@ function TicketDesk({ ticket, sqlOpen, onSqlOpen, onRouted, onDecided }: {
             {r && r.route_decision === "grounded_answer" && (
               <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-2">
                 <CheckCircle2 width={13} height={13} className="text-pass" aria-hidden />
-                Citation check passed, ungrounded rate <span className="num">0.00</span>
+                Fact check passed, unsupported claims <span className="num">0.00</span>
               </p>
             )}
           </section>
@@ -406,7 +417,7 @@ function InlineSql({ layer, ticketKey, onClose, onResult }: { layer: Layer; tick
       <div className="flex items-center justify-between gap-2">
         <h3 id="inline-sql-title" className="flex min-w-0 items-center gap-2 text-sm font-semibold">
           <Database width={15} height={15} className="text-accent-ink" aria-hidden />
-          SQL workbench <span className="hash truncate text-xs font-normal text-ink-2">{ticketKey}</span>
+          Data check <span className="hash truncate text-xs font-normal text-ink-2">{ticketKey}</span>
         </h3>
         <div className="flex shrink-0 items-center gap-1">
           <CopyButton text={() => sql} label="Copy SQL" className="btn btn-ghost" testId="inline-copy-sql" disabled={!sql.trim()} />
@@ -424,7 +435,7 @@ function InlineSql({ layer, ticketKey, onClose, onResult }: { layer: Layer; tick
       <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
         <button type="button" className="btn btn-primary" onClick={() => run(sql)} disabled={running || !sql.trim()} data-testid="inline-run-sql">
           <Play aria-hidden />
-          {running ? "Running" : "Run Read-Only SQL"}
+          {running ? "Running" : "Run Data Check"}
         </button>
         <span className="text-xs text-ink-2">
           <kbd className="kbd">{RUN_HINT}</kbd> runs. SELECT and WITH only, <span className="num">500</span> row cap.
@@ -441,7 +452,7 @@ function InlineSql({ layer, ticketKey, onClose, onResult }: { layer: Layer; tick
           <p className="flex flex-wrap items-center gap-1.5 text-sm">
             <Badge tone="neutral"><span className="num" data-testid="inline-sql-row-count">{outcome.result.row_count}</span> rows</Badge>
             <Badge tone="neutral"><span className="num">{outcome.result.elapsed_ms}</span> ms</Badge>
-            {verdict && <span className="text-ink-2">Verdict <strong className="font-medium text-ink">{verdict === "none" ? "all layers reconcile" : LAYER_LABEL[verdict]}</strong></span>}
+            {verdict && <span className="text-ink-2">{verdict === "none" ? "All three stages match" : <>Problem started in <strong className="font-medium text-ink">{LAYER_LABEL[verdict]}</strong></>}</span>}
           </p>
           <SqlResultTable result={outcome.result} maxHeight="max-h-[260px]" />
           {verdict && verdict !== "none" && <LayerStrip verdict={verdict} />}

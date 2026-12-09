@@ -13,16 +13,18 @@ export function useSqlRunner() {
   const [outcome, setOutcome] = useState<SqlOutcome | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  const run = useCallback(async (text: string) => {
-    if (!text.trim()) return;
+  const run = useCallback(async (text: string): Promise<SqlOutcome | null> => {
+    if (!text.trim()) return null;
     setRunning(true);
     setErr(null);
     try {
       const out = await api.sqlQuery(profile, text);
       setOutcome(out);
       announce(out.ok ? `Query returned ${out.result.row_count} ${out.result.row_count === 1 ? "row" : "rows"}.` : `Query blocked with HTTP ${out.blocked.status}.`);
+      return out;
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
+      return null;
     } finally {
       setRunning(false);
     }

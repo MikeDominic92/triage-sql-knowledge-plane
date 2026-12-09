@@ -40,15 +40,15 @@ export function OpsView() {
   return (
     <div className="grid gap-4">
       <div className="grid grid-cols-1 gap-px overflow-clip rounded-lg border border-line bg-line xs:grid-cols-2 xl:grid-cols-4 [&>*]:bg-pane" data-testid="kpi-strip">
-        <Kpi label="Zero-Edit Rate" value={pct(d.zero_edit_rate)} foot={<>grounded replies approved unchanged</>} testId="kpi-zero-edit" />
+        <Kpi label="Sent Without Edits" value={pct(d.zero_edit_rate)} foot={<>drafts approved unchanged (zero edit rate)</>} testId="kpi-zero-edit" />
         <Kpi label="Reopened Tickets" value={d.reopened_count} foot={<>of <span className="num">{d.total_tickets}</span> tickets this period</>} />
-        <Kpi label="Grounded Coverage" value={fixed(d.grounded_coverage)} foot={<>mean retrieval coverage, floor <span className="num">0.60</span></>} />
-        <Kpi label="Golden Eval Pass" value={`${golden.passed}/${golden.total}`} foot={<>leak rate <span className="num">0.00</span>, CSAT <span className="num">{fixed(d.avg_csat, 1)}</span></>} />
+        <Kpi label="Guide Match" value={fixed(d.grounded_coverage)} foot={<>average guide coverage, minimum <span className="num">0.60</span></>} />
+        <Kpi label="Quality Tests Passed" value={`${golden.passed}/${golden.total}`} foot={<>private data leaks <span className="num">0.00</span>, satisfaction <span className="num">{fixed(d.avg_csat, 1)}</span></>} />
       </div>
 
       <Card
-        title="Weekly throughput and quality"
-        sub="Tickets triaged per week and the zero edit rate of grounded replies, on separate scales."
+        title="Weekly volume and quality"
+        sub="Tickets handled per week and the share of replies sent without edits, on separate scales."
         actions={
           <button type="button" className="btn btn-ghost" aria-pressed={showTable} onClick={() => setShowTable((s) => !s)}>
             <Table2 aria-hidden />
@@ -62,7 +62,7 @@ export function OpsView() {
             <table className="data-table">
               <caption className="sr-only">Weekly series</caption>
               <thead>
-                <tr><th scope="col">Week</th><th scope="col" className="num">Tickets</th><th scope="col" className="num">Zero edit</th><th scope="col" className="num">Reopened</th><th scope="col" className="num">Coverage</th></tr>
+                <tr><th scope="col">Week</th><th scope="col" className="num">Tickets</th><th scope="col" className="num">No edits</th><th scope="col" className="num">Reopened</th><th scope="col" className="num">Coverage</th></tr>
               </thead>
               <tbody>
                 {series.map((w) => (
@@ -74,27 +74,27 @@ export function OpsView() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
             <figure className="m-0 min-w-0">
-              <figcaption className="mb-2 text-sm font-medium">Tickets triaged per week</figcaption>
+              <figcaption className="mb-2 text-sm font-medium">Tickets handled per week</figcaption>
               <ColumnChart testId="chart-throughput" data={series.map((w) => ({ label: w.week, value: w.tickets }))} title="Tickets triaged per week" desc={series.map((w) => `${w.week}: ${w.tickets}`).join(", ")} />
             </figure>
             <figure className="m-0 min-w-0">
-              <figcaption className="mb-2 text-sm font-medium">Zero edit rate, grounded replies</figcaption>
+              <figcaption className="mb-2 text-sm font-medium">Replies sent without edits</figcaption>
               <LineChart testId="chart-quality" data={series.map((w) => ({ label: w.week, value: w.zero_edit_rate }))} max={1} format={(v) => pct(v)} title="Zero edit rate per week" desc={series.map((w) => `${w.week}: ${pct(w.zero_edit_rate)}`).join(", ")} />
             </figure>
           </div>
         )}
       </Card>
 
-      <Card title="Top recurring defect clusters" sub="Each promotion writes a KB rule, a golden eval case, and a SHA-256 receipt." testId="defect-table">
+      <Card title="Top repeat problems" sub="Turning one into a guide also adds a quality test and a tamper-proof log entry (SHA-256 receipt)." testId="defect-table">
         {err && <div className="mb-3"><ErrorNote message={err} /></div>}
         <div className="table-scroll">
           <table className="data-table">
             <thead>
               <tr>
-                <th scope="col">Cluster</th>
+                <th scope="col">Problem</th>
                 <th scope="col" className="num">Tickets</th>
-                <th scope="col">Layer</th>
-                <th scope="col">Route</th>
+                <th scope="col">Started in</th>
+                <th scope="col">Outcome</th>
                 <th scope="col">Suggested action</th>
                 <th scope="col"><span className="sr-only">Promote</span></th>
               </tr>
@@ -117,7 +117,7 @@ export function OpsView() {
                       ) : (
                         <button type="button" className="btn btn-secondary" onClick={() => promote(c)} disabled={busy === c.id} data-testid="promote-cluster">
                           <ArrowUpRight aria-hidden />
-                          Promote
+                          Make Guide
                         </button>
                       )}
                     </td>

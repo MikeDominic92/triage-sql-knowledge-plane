@@ -1,9 +1,10 @@
 import { ArrowUpRight, CheckCircle2, ClipboardCheck, FileCheck2, OctagonX, TriangleAlert, Wand2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Badge, Card, ErrorNote, Loading } from "../components/ui";
 import { useAsync } from "../hooks/useAsync";
 import { lintMessage } from "../lib/api";
-import { useApp } from "../lib/context";
+import { useApp, useDemo } from "../lib/context";
+import { TAKEAWAY } from "../lib/glance";
 import { CHECK_TONE, shortHash } from "../lib/format";
 import { SEEDS } from "../lib/mockData";
 import type { LintResult, PromoteResponse, SkillDraft } from "../lib/types";
@@ -38,12 +39,12 @@ export function KnowledgeView() {
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="grid min-w-0 content-start gap-4">
         <Card
-          title="Ranked Help Center backlog"
-          sub="Scored by recurring ticket hits, data layer defects, and stale sources."
+          title="Guides to fix next"
+          sub="Ranked by repeat tickets, data problems, and out of date help articles."
           actions={
             <button type="button" className="btn btn-primary btn-wrap" onClick={promoteTop} disabled={busy || !d} data-testid="promote-kb">
               <ArrowUpRight aria-hidden />
-              {busy ? "Promoting" : "Promote Defect to KB Rule and Eval Case"}
+              {busy ? "Saving" : "Turn Top Problem into a Guide and Test"}
             </button>
           }
           testId="kb-backlog"
@@ -77,7 +78,7 @@ export function KnowledgeView() {
           </ol>
         </Card>
 
-        <Card title="Pre-release readiness" sub="Every manifest item needs an owner and a passing state before release." testId="release-checklist">
+        <Card title="Release readiness" sub="Every checklist item needs an owner and a pass before a release ships." testId="release-checklist">
           {d?.release_manifests.map((m) => {
             const blocked = m.items.some((it) => it.status === "block");
             return (
@@ -107,10 +108,10 @@ export function KnowledgeView() {
 
       <div className="grid min-w-0 content-start gap-4">
         <SkillLinter onSaved={() => kb.reload()} />
-        <Card title="Trusted skill registry" sub="Only skills that pass the lint gate with a named owner are listed." testId="skill-registry">
+        <Card title="Approved skills" sub="Only skills that pass the safety check with a named owner are listed." testId="skill-registry">
           <div className="table-scroll">
             <table className="data-table">
-              <thead><tr><th scope="col">Skill</th><th scope="col">Owner</th><th scope="col">Version</th><th scope="col">Verified</th><th scope="col">Lint</th></tr></thead>
+              <thead><tr><th scope="col">Skill</th><th scope="col">Owner</th><th scope="col">Version</th><th scope="col">Verified</th><th scope="col">Check</th></tr></thead>
               <tbody>
                 {d?.skills.filter((s) => s.lint_status === "pass").map((s) => (
                   <tr key={String(s.id)} data-testid="registry-row">
@@ -143,25 +144,39 @@ function SkillLinter({ onSaved }: { onSaved: () => void }) {
     setResult(null);
   }, [profile]);
 
-  async function lint(d: SkillDraft) {
+  async function lint(d: SkillDraft): Promise<LintResult | null> {
     setBusy(true);
     setErr(null);
     try {
       const res = await api.lint(d);
       setResult(res);
-      announce(res.passed ? "Skill passed lint and was saved to the registry." : `Skill failed lint with ${res.errors.length} errors.`);
+      announce(res.passed ? "Skill passed the safety check and was saved to the registry." : `Skill blocked with ${res.errors.length} problems.`);
       if (res.passed) onSaved();
+      return res;
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
+      return null;
     } finally {
       setBusy(false);
     }
   }
 
+  // At a glance showcase: lint the unsafe starter skill and show why it is blocked.
+  const cardRef = useRef<HTMLDivElement>(null);
+  useDemo("lint", true, async () => {
+    const start: SkillDraft = { profile_id: profile, ...SEEDS[profile].lintStart };
+    setDraft(start);
+    if (!window.matchMedia("(min-width: 1280px)").matches) cardRef.current?.scrollIntoView({ block: "start" });
+    const res = await lint(start);
+    if (!res) return TAKEAWAY.failed;
+    return res.passed ? "This skill already passes every safety rule, so it is cleared for the shared registry." : TAKEAWAY.lint(res.errors.length);
+  });
+
   const set = (k: keyof SkillDraft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft((d) => ({ ...d, [k]: e.target.value }));
 
   return (
-    <Card title="SKILL.md quality linter" sub="Named owner, semantic version, verified within 90 days, zero secrets, zero injection text." testId="skill-linter">
+    <div ref={cardRef} className="min-w-0" style={{ scrollMarginTop: 12 }}>
+    <Card title="Skill safety check" sub={<>Every shared <span className="hash text-xs">SKILL.md</span> needs a named owner, a version, a check within 90 days, no passwords, and no hidden prompt tricks.</>} testId="skill-linter">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="field">
           <span className="label">Title</span>
@@ -187,7 +202,7 @@ function SkillLinter({ onSaved }: { onSaved: () => void }) {
       <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
         <button type="button" className="btn btn-primary" onClick={() => lint(draft)} disabled={busy} data-testid="run-lint">
           <FileCheck2 aria-hidden />
-          {busy ? "Linting" : "Run Lint Gate"}
+          {busy ? "Checking" : "Run Safety Check"}
         </button>
         <button
           type="button"
@@ -201,7 +216,7 @@ function SkillLinter({ onSaved }: { onSaved: () => void }) {
           data-testid="lint-fix"
         >
           <Wand2 aria-hidden />
-          Load Compliant Fix and Re-Lint
+          Load the Fixed Version and Recheck
         </button>
       </div>
       {err && <div className="mt-3"><ErrorNote message={err} /></div>}
@@ -209,9 +224,9 @@ function SkillLinter({ onSaved }: { onSaved: () => void }) {
         <div className={`inset mt-3 p-3 ${result.passed ? "" : "border-block"}`} role="status" data-testid="lint-result" data-passed={result.passed}>
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={result.passed ? "pass" : "block"} icon={result.passed ? <CheckCircle2 aria-hidden /> : <OctagonX aria-hidden />}>
-              {result.passed ? "Lint passed" : "Lint failed"}
+              {result.passed ? "Safe to share" : "Blocked"}
             </Badge>
-            <span className="num text-sm text-ink-2">{result.errors.length} errors, {result.warnings.length} warnings</span>
+            <span className="num text-sm text-ink-2">{result.errors.length} problems, {result.warnings.length} warnings</span>
             {result.saved_item && <Badge tone="info">Saved to registry</Badge>}
           </div>
           {result.errors.length > 0 && (
@@ -227,5 +242,6 @@ function SkillLinter({ onSaved }: { onSaved: () => void }) {
         </div>
       )}
     </Card>
+    </div>
   );
 }

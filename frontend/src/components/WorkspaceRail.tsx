@@ -9,11 +9,11 @@ import type { Theme } from "../lib/theme";
 import { ProfileSwitcher } from "./ProfileSwitcher";
 
 export const NAV: Array<{ id: ViewId; label: string; short: string; icon: ReactNode }> = [
-  { id: "triage", label: "Triage Queue", short: "Triage", icon: <ListChecks aria-hidden /> },
-  { id: "sql", label: "SQL Root-Cause Lab", short: "SQL Lab", icon: <Database aria-hidden /> },
-  { id: "ops", label: "Weekly AI Ops", short: "AI Ops", icon: <LineChart aria-hidden /> },
-  { id: "knowledge", label: "Knowledge Factory", short: "Knowledge", icon: <BookOpenCheck aria-hidden /> },
-  { id: "architecture", label: "Architecture", short: "Architecture", icon: <Network aria-hidden /> },
+  { id: "triage", label: "Support Queue", short: "Queue", icon: <ListChecks aria-hidden /> },
+  { id: "sql", label: "Data Check (SQL)", short: "Data Check", icon: <Database aria-hidden /> },
+  { id: "ops", label: "Weekly Quality", short: "Quality", icon: <LineChart aria-hidden /> },
+  { id: "knowledge", label: "Guides & Skills", short: "Guides", icon: <BookOpenCheck aria-hidden /> },
+  { id: "architecture", label: "How It Works", short: "How It Works", icon: <Network aria-hidden /> },
 ];
 
 export function BrandMark({ size = 24 }: { size?: number }) {

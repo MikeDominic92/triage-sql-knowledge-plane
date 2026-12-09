@@ -3,15 +3,16 @@ import { useEffect, useState } from "react";
 import { RUN_HINT, SqlBlocked, SqlEditor, SqlResultTable, useSqlRunner } from "../components/Sql";
 import { Badge, Card, CopyButton, ErrorNote, Loading } from "../components/ui";
 import { useAsync } from "../hooks/useAsync";
-import { useApp } from "../lib/context";
+import { useApp, useDemo } from "../lib/context";
+import { LAYER_PLAIN, TAKEAWAY } from "../lib/glance";
 import { LAYER_LABEL, layerKey } from "../lib/format";
 import type { Layer, SqlPreset } from "../lib/types";
 
 const WRITE_TEST = "DROP TABLE tickets;";
 export const LAYERS: Array<{ id: Exclude<Layer, "none">; title: string; table: string }> = [
-  { id: "upstream_data", title: "Upstream Data", table: "upstream_raw_events" },
-  { id: "etl_mapping", title: "ETL Mapping", table: "etl_transformed_rows" },
-  { id: "ui_output", title: "UI Output", table: "dashboard_metrics" },
+  { id: "upstream_data", title: "Incoming data", table: "upstream_raw_events" },
+  { id: "etl_mapping", title: "Data processing", table: "etl_transformed_rows" },
+  { id: "ui_output", title: "Dashboard display", table: "dashboard_metrics" },
 ];
 
 export function SqlLabView() {
@@ -36,6 +37,16 @@ export function SqlLabView() {
     setOutcome(null);
   }
 
+  // At a glance showcase: run the first reconciliation preset end to end.
+  useDemo("sql", !!presets.data?.presets.length, async () => {
+    const first = presets.data!.presets[0]!;
+    pick(first);
+    const out = await run(first.sql);
+    if (!out?.ok) return TAKEAWAY.failed;
+    const v = layerKey(out.result.layer_verdict);
+    return v === "none" ? TAKEAWAY.sqlClean : TAKEAWAY.sqlFault(v, out.result.elapsed_ms);
+  });
+
   const verdict = outcome?.ok ? layerKey(outcome.result.layer_verdict) : null;
 
   return (
@@ -43,8 +54,8 @@ export function SqlLabView() {
       <section className="pane min-w-0 self-start" aria-labelledby="presets-title">
         <div className="pane-head">
           <div className="min-w-0">
-            <h2 id="presets-title" className="pane-title">Diagnostic presets</h2>
-            <p className="pane-sub">Parameterized read only checks across the three lineage tables.</p>
+            <h2 id="presets-title" className="pane-title">Ready-made data checks</h2>
+            <p className="pane-sub">Each one compares the same records across incoming data, processing, and the dashboard.</p>
           </div>
         </div>
         {presets.loading && !presets.data && <div className="px-4"><Loading label="Loading presets" /></div>}
@@ -63,7 +74,7 @@ export function SqlLabView() {
           ))}
         </ul>
         <div className="border-t border-line px-4 py-3">
-          <p className="label">Sandbox contract</p>
+          <p className="label">Safety limits</p>
           <ul className="m-0 mt-2 grid list-none gap-1.5 p-0 text-sm text-ink-2">
             <li className="flex items-center gap-2"><Lock width={14} height={14} className="text-accent-ink" aria-hidden />SELECT and WITH only, single statement</li>
             <li className="flex items-center gap-2"><Rows3 width={14} height={14} className="text-accent-ink" aria-hidden /><span><span className="num">500</span> row cap</span></li>
@@ -75,8 +86,8 @@ export function SqlLabView() {
 
       <div className="grid min-w-0 content-start gap-4">
         <Card
-          title="Read only SQL editor"
-          sub="Writes, DDL, PRAGMA, ATTACH, and stacked statements are rejected by the AST guard."
+          title="Data check editor"
+          sub={<>Look only, never change: writes, <span className="hash text-xs">DDL</span>, <span className="hash text-xs">PRAGMA</span>, <span className="hash text-xs">ATTACH</span>, and stacked statements are rejected by the SQL guard.</>}
           actions={
             <>
               <Badge tone="info" icon={<Lock aria-hidden />}>SELECT, WITH</Badge>
@@ -89,7 +100,7 @@ export function SqlLabView() {
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <button type="button" className="btn btn-primary" onClick={() => run(sql)} disabled={running || !sql.trim()} data-testid="run-sql">
               <Play aria-hidden />
-              {running ? "Running" : "Run Read-Only SQL"}
+              {running ? "Running" : "Run Data Check"}
             </button>
             <button
               type="button"
@@ -103,7 +114,7 @@ export function SqlLabView() {
               data-testid="test-write-block"
             >
               <ShieldAlert aria-hidden />
-              Test Write-Block (DROP TABLE)
+              Try a Delete (Blocked)
             </button>
             <span className="hidden text-xs text-ink-2 lg:ml-auto lg:inline">
               <kbd className="kbd">{RUN_HINT}</kbd> runs the statement
@@ -115,7 +126,7 @@ export function SqlLabView() {
         {!outcome && !running && (
           <div className="inset flex items-center gap-3 px-4 py-3 text-sm text-ink-2" data-testid="sql-empty">
             <Play width={15} height={15} className="text-ink-3" aria-hidden />
-            Pick a preset or edit the statement, then run it. Results and the fault attribution appear here.
+            Pick a ready-made check or edit the query, then run it. Results and where the problem started appear here.
           </div>
         )}
 
@@ -128,7 +139,7 @@ export function SqlLabView() {
         {outcome?.ok && (
           <>
             <Card
-              title="Result grid"
+              title="Results"
               sub={outcome.result.proof_summary}
               actions={
                 <span className="flex flex-wrap gap-1.5">
@@ -166,9 +177,9 @@ export function LayerStrip({ verdict }: { verdict: Layer }) {
               <span className="text-sm font-medium">
                 <span className="num text-ink-3">{i + 1}</span> {l.title}
               </span>
-              {hit ? <Badge tone="block">Fault owner</Badge> : downstream ? <Badge tone="neutral">Inherits</Badge> : <Badge tone="pass">Cleared</Badge>}
+              {hit ? <Badge tone="block">Problem starts here</Badge> : downstream ? <Badge tone="neutral">Affected</Badge> : <Badge tone="pass">Clean</Badge>}
             </div>
-            <p className="hash mt-0.5 text-xs text-ink-2">{l.table}</p>
+            <p className="hash mt-0.5 text-xs text-ink-2">{LAYER_LABEL[l.id]}, {l.table}</p>
           </li>
         );
       })}
@@ -178,10 +189,10 @@ export function LayerStrip({ verdict }: { verdict: Layer }) {
 
 function Attribution({ verdict, proof }: { verdict: Layer; proof: string }) {
   return (
-    <Card title="Three layer fault attribution" sub="Deterministic verdict from failing row counts; the earliest failing layer wins." testId="fault-attribution">
+    <Card title="Where the problem started" sub="The data passes through three stages; the first stage with mismatched rows is where the fix belongs." testId="fault-attribution">
       <LayerStrip verdict={verdict} />
       <p className="prose-read mt-3 text-sm" data-testid="verdict-text">
-        Verdict: <strong>{verdict === "none" ? "All layers reconcile" : LAYER_LABEL[verdict]}</strong>. {proof}
+        {verdict === "none" ? <strong>All three stages match.</strong> : <>The problem started in <strong>{LAYER_PLAIN[verdict]}</strong> <span className="hash text-xs text-ink-2">({LAYER_LABEL[verdict]})</span>.</>} {proof}
       </p>
     </Card>
   );

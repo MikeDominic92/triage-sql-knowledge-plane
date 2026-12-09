@@ -138,12 +138,12 @@ export function TestTicketDrawer({ open, onOpenChange }: { open: boolean; onOpen
       </form>
 
       {err && <ErrorNote message={err} />}
-      {running && !run && <Loading label="Running the five step pipeline" />}
+      {running && !run && <Loading label="Running the five safety checks" />}
 
       {run && (
         <section className="grid gap-4 border-t border-line pt-4" aria-labelledby="test-result" data-testid="test-result">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 id="test-result" className="text-sm font-semibold">Routing</h3>
+            <h3 id="test-result" className="text-sm font-semibold">Outcome</h3>
             <RouteBadge route={run.route_decision} testId="test-route" />
           </div>
           {run.guard_flags.length > 0 && (
@@ -162,7 +162,7 @@ export function TestTicketDrawer({ open, onOpenChange }: { open: boolean; onOpen
             {!receipt && (
               <button type="button" className="btn btn-primary btn-wrap justify-self-start" onClick={approve} disabled={busy} data-testid="test-approve">
                 <UserCheck aria-hidden />
-                {busy ? "Recording receipt" : "Approve and Record Receipt"}
+                {busy ? "Logging approval" : "Approve and Log Decision"}
               </button>
             )}
           </div>

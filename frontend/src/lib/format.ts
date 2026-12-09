@@ -1,10 +1,10 @@
 import type { CheckStatus, Layer, Route } from "./types";
 
 export const ROUTE_LABEL: Record<Route, string> = {
-  grounded_answer: "Grounded answer",
-  escalate: "Escalate",
-  clarify: "Clarify",
-  never_answer: "Never answer",
+  grounded_answer: "Answered from guide",
+  escalate: "Sent to a person",
+  clarify: "Needs more detail",
+  never_answer: "Blocked for safety",
 };
 
 export const ROUTE_TONE: Record<Route, "pass" | "warn" | "block" | "info"> = {

@@ -6,12 +6,12 @@ import { Drawer } from "./Drawer";
 interface Step { id: string; window: string; title: string; body: string; view?: ViewId; evals?: boolean; cta: string }
 
 const STEPS: Step[] = [
-  { id: "profile", window: "0 to 20s", title: "Switch the company preset", body: "Pick a preset from the workspace switcher. Tickets, SQL presets, KB articles, skills, and metrics reload from one engine with zero code forks.", view: "triage", cta: "Open Triage Queue" },
-  { id: "sql", window: "20 to 45s", title: "Prove the root cause layer", body: "Run the three layer CTE reconciliation, then fire the DROP TABLE test to watch the read only sandbox refuse it with HTTP 400.", view: "sql", cta: "Open SQL Lab" },
-  { id: "approve", window: "45 to 60s", title: "Approve a cited reply", body: "Review the five step trace, open Inspect in SQL for the root cause, then Approve and Record Receipt to mint a SHA-256 hash chained entry. Nothing is sent automatically.", view: "triage", cta: "Open Approval Desk" },
-  { id: "factory", window: "60 to 70s", title: "Close the weekly loop", body: "Check zero edit rate and reopens, then promote a recurring defect into a KB rule and an eval case, or lint an unsafe skill.", view: "knowledge", cta: "Open Knowledge Factory" },
+  { id: "profile", window: "0 to 20s", title: "Switch the company preset", body: "Pick a preset from the workspace switcher. Tickets, SQL presets, KB articles, skills, and metrics reload from one engine with zero code forks.", view: "triage", cta: "Open Support Queue" },
+  { id: "sql", window: "20 to 45s", title: "Prove the root cause layer", body: "Run the three layer CTE reconciliation, then fire the DROP TABLE test to watch the read only sandbox refuse it with HTTP 400.", view: "sql", cta: "Open Data Check" },
+  { id: "approve", window: "45 to 60s", title: "Approve a cited reply", body: "Review the five step trace, open Check the Data for the root cause, then Approve and Log Decision to mint a SHA-256 hash chained entry. Nothing is sent automatically.", view: "triage", cta: "Open Support Queue" },
+  { id: "factory", window: "60 to 70s", title: "Close the weekly loop", body: "Check zero edit rate and reopens, then promote a recurring defect into a KB rule and an eval case, or lint an unsafe skill.", view: "knowledge", cta: "Open Guides & Skills" },
   { id: "evals", window: "70 to 90s", title: "Show the statistical gate", body: "Open the eval scorecard: 56 of 56 golden cases, 0.00 leak rate, Brier Skill Score, and Wilson 95% intervals.", evals: true, cta: "Open Eval Scorecard" },
-  { id: "arch", window: "Whiteboard", title: "Walk the architecture", body: "Click each pipeline node for its module, invariant, and latency budget, and download the diagram as SVG.", view: "architecture", cta: "Open Architecture" },
+  { id: "arch", window: "Whiteboard", title: "Walk the architecture", body: "Click each pipeline node for its module, invariant, and latency budget, and download the diagram as SVG.", view: "architecture", cta: "Open How It Works" },
 ];
 
 export function TourDrawer({ open, onOpenChange, onOpenEvals }: { open: boolean; onOpenChange: (o: boolean) => void; onOpenEvals: () => void }) {

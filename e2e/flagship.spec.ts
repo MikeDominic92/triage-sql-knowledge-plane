@@ -227,6 +227,43 @@ test.describe("ResolveGraph flagship", () => {
     }
   });
 
+  test("At a glance strip runs each preset's showcase with a plain English takeaway and collapses", async ({ page, errors }) => {
+    void errors;
+    const SHOWCASE = [
+      { id: "afresh-supply-chain-sql", label: "See Store Data Check", panel: "sql", proof: "sql-result", text: "Upstream Data" },
+      { id: "circana-ai-skills-desk", label: "See Unsafe Skill Blocked", panel: "knowledge", proof: "lint-result", text: "Blocked" },
+      { id: "15five-ai-support-ops", label: "See Private Info Protected", panel: "triage", proof: "ticket-route", text: "Blocked for safety" },
+      { id: "linear-async-support", label: "See Developer Question Answered", panel: "triage", proof: "ticket-route", text: "Answered from guide" },
+    ] as const;
+    for (const s of SHOWCASE) {
+      await open(page, `profile=${s.id}&view=architecture`);
+      const strip = page.getByTestId("glance");
+      await expect(strip).toContainText("What this solves");
+      await expect(strip).toContainText("Why Michael Hoang fits this role");
+      await expect(page.getByTestId("glance-proof").locator("li")).toHaveCount(3);
+      const action = page.getByTestId("glance-action");
+      await expect(action).toHaveText(s.label);
+      await action.click();
+      await expect(page.getByTestId(`panel-${s.panel}`)).toBeVisible();
+      await expect(page.getByTestId(s.proof)).toBeVisible();
+      await expect(s.panel === "sql" ? page.getByTestId("fault-attribution") : page.getByTestId(s.proof)).toContainText(s.text);
+      await expect(page.getByTestId("glance-takeaway")).toContainText("Takeaway:");
+      await expectNoOverflow(page, `showcase ${s.id}`);
+    }
+
+    const toggle = page.getByTestId("glance-toggle");
+    await expect(toggle).toHaveText("Hide summary");
+    await toggle.click();
+    await expect(toggle).toHaveText("Show summary");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("glance-action")).toBeHidden();
+    await page.reload();
+    await expect(page.getByTestId("glance-toggle")).toHaveText("Show summary");
+    await page.getByTestId("glance-toggle").click();
+    await expect(page.getByTestId("glance-action")).toBeVisible();
+    if (isMobile(page)) expect(await smallTargets(page), "touch targets in the glance strip").toEqual([]);
+  });
+
   test("theme toggle switches day and night instantly and persists", async ({ page, errors, theme }) => {
     void errors;
     await open(page);
@@ -407,9 +444,9 @@ test.describe("ResolveGraph flagship", () => {
     await expect(drawer).toBeVisible();
 
     const cases = [
-      { snippet: "injection", route: "Never answer", step1: "stop" },
-      { snippet: "pii", route: "Never answer", step1: "stop" },
-      { snippet: "vague", route: "Clarify", step1: "pass" },
+      { snippet: "injection", route: "Blocked for safety", step1: "stop" },
+      { snippet: "pii", route: "Blocked for safety", step1: "stop" },
+      { snippet: "vague", route: "Needs more detail", step1: "pass" },
     ] as const;
     for (const c of cases) {
       await page.getByTestId(`snippet-${c.snippet}`).click();
@@ -423,7 +460,7 @@ test.describe("ResolveGraph flagship", () => {
     await page.getByTestId("test-subject").fill("Numbers look wrong");
     await page.getByTestId("test-body").fill("The numbers look wrong again. Please check.");
     await page.getByTestId("run-test-ticket").click();
-    await expect(page.getByTestId("test-route")).toHaveText("Clarify");
+    await expect(page.getByTestId("test-route")).toHaveText("Needs more detail");
     await page.getByTestId("test-approve").click();
     await expect(page.getByTestId("test-receipt-hash")).toHaveText(/^[0-9a-f]{64}$/);
     await expect(page.getByTestId("test-chain-badge")).toContainText("Chain verified");

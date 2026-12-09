@@ -53,6 +53,15 @@ export function StepIcon({ status }: { status: StepStatus }) {
   );
 }
 
+/** Plain English names for the five checks; the engine's technical title stays visible underneath. */
+export const STEP_PLAIN: Record<string, string> = {
+  guard: "Privacy & safety check",
+  escalation: "Urgent escalation check",
+  clarify: "Ask when unclear",
+  retrieval: "Verified guide search",
+  citation: "Fact check",
+};
+
 /** The five step deterministic trace, shared by the desk and the test ticket drawer. */
 export function TraceList({ steps, coverage, testPrefix = "step" }: { steps: PipelineStep[]; coverage: number; testPrefix?: string }) {
   return (
@@ -62,8 +71,9 @@ export function TraceList({ steps, coverage, testPrefix = "step" }: { steps: Pip
           <StepIcon status={s.status} />
           <div className="min-w-0">
             <p className="text-sm font-medium leading-snug">
-              <span className="num text-ink-3">{s.step}</span> {s.title}
+              <span className="num text-ink-3">{s.step}.</span> {STEP_PLAIN[s.key] ?? s.title}
             </p>
+            {STEP_PLAIN[s.key] && <p className="hash mt-0.5 text-xs text-ink-2">{s.title}</p>}
             <p className="mt-0.5 text-sm text-ink-2 [text-wrap:pretty]">{s.detail}</p>
             {s.key === "retrieval" && s.status !== "skip" && <CoverageBar value={coverage} />}
           </div>
@@ -78,10 +88,10 @@ export function CoverageBar({ value }: { value: number }) {
   return (
     <div className="mt-2 max-w-xs" data-testid="coverage-bar">
       <div className="flex items-center justify-between text-xs text-ink-2">
-        <span>Coverage <span className="num font-semibold text-ink">{fixed(value)}</span></span>
+        <span>Guide match <span className="num font-semibold text-ink">{fixed(value)}</span></span>
         <span>floor <span className="num">{fixed(COVERAGE_FLOOR)}</span></span>
       </div>
-      <div className="meter mt-1" role="meter" aria-valuemin={0} aria-valuemax={1} aria-valuenow={value} aria-label="Retrieval coverage">
+      <div className="meter mt-1" role="meter" aria-valuemin={0} aria-valuemax={1} aria-valuenow={value} aria-label="Guide match coverage">
         <span style={{ width: `${pctVal * 100}%` }} />
         <i className="meter-floor" style={{ left: `${COVERAGE_FLOOR * 100}%` }} aria-hidden />
       </div>
