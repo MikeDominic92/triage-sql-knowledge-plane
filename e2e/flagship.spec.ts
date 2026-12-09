@@ -95,7 +95,7 @@ const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1440) <= 390;
 
 async function open(page: Page, query = "") {
   await page.goto(`/?${query}`);
-  await expect(page.getByTestId("top-chrome")).toBeVisible();
+  await expect(page.getByTestId("workspace-rail")).toBeVisible();
   await expect(page.getByTestId("profile-title")).not.toBeEmpty();
 }
 
@@ -328,6 +328,8 @@ test.describe("ResolveGraph flagship", () => {
   test("eval scorecard drawer shows 56/56 and a 0.00 leak rate", async ({ page, errors }) => {
     void errors;
     await open(page);
+    await page.getByTestId("open-lab").click();
+    await expect(page.getByTestId("lab-panel")).toBeVisible();
     await page.getByTestId("open-evals").click();
     const drawer = page.getByTestId("eval-drawer");
     await expect(drawer).toBeVisible();
@@ -339,10 +341,171 @@ test.describe("ResolveGraph flagship", () => {
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
 
+    await page.getByTestId("open-lab").click();
     await page.getByTestId("open-tour").click();
     await expect(page.getByTestId("tour-drawer")).toContainText("90 second guided tour");
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("tour-drawer")).toBeHidden();
+  });
+
+  test("Lab & Evals popover holds connection mode, seed, reset, and the shortcut hint", async ({ page, errors }) => {
+    void errors;
+    await open(page);
+    const trigger = page.getByTestId("open-lab");
+    await expect(trigger).toHaveAccessibleName("Lab & Evals");
+    await trigger.click();
+    const panel = page.getByTestId("lab-panel");
+    await expect(panel).toBeVisible();
+    await expect(page.getByTestId("api-mode")).toHaveText(/^(Live API|Browser Sandbox)$/);
+    await expect(panel).toContainText("20261207");
+    await expect(page.getByTestId("lab-eval-score")).toHaveText("56/56");
+    await expect(page.getByTestId("reset-demo")).toBeEnabled();
+    await expect(page.getByTestId("shortcut-hint")).toContainText("Next or previous ticket");
+    await expectNoOverflow(page, "lab popover");
+    expect(await contrastFailures(page), "contrast inside lab popover").toEqual([]);
+    if (isMobile(page)) expect(await smallTargets(page), "touch targets in lab popover").toEqual([]);
+    // No demo chrome or boilerplate footer outside the popover.
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect(page.getByText(/Static preview|Synthetic data only/)).toHaveCount(0);
+    await expect(page.getByTestId("profile-archetype")).toHaveCount(0);
+  });
+
+  test("inline SQL workbench proves a ticket root cause without leaving the desk", async ({ page, errors, expectConsoleError }) => {
+    void errors;
+    await open(page, "profile=afresh-supply-chain-sql&view=triage");
+    await page.getByTestId("ticket-row").nth(1).click();
+    await expect(page.getByTestId("step-5")).toBeVisible();
+    const inspect = page.getByTestId("inspect-sql");
+    await expect(inspect).toHaveAttribute("aria-expanded", "false");
+    await inspect.click();
+    await expect(inspect).toHaveAttribute("aria-expanded", "true");
+    const editor = page.getByTestId("inline-sql-editor");
+    await expect(editor).toHaveValue(/^\s*(WITH|SELECT)\b/i);
+    // Cmd/Ctrl+Enter runs through the same read only runner as the SQL Lab.
+    await editor.focus();
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(page.getByTestId("inline-sql-result")).toBeVisible();
+    expect(Number(await page.getByTestId("inline-sql-row-count").textContent())).toBeGreaterThanOrEqual(0);
+    await expectNoOverflow(page, "inline sql with results");
+
+    expectConsoleError({ status: 400, path: "/api/sql/query" });
+    await editor.fill("DROP TABLE tickets;");
+    await page.getByTestId("inline-run-sql").click();
+    const blocked = page.getByTestId("inline-sql-blocked");
+    await expect(blocked).toBeVisible();
+    await expect(blocked).toContainText("HTTP 400");
+    await expect(blocked).toContainText("DROP");
+    if (isMobile(page)) expect(await smallTargets(page), "touch targets with inline sql").toEqual([]);
+  });
+
+  test("test ticket drawer runs custom tickets through the five step engine and mints a receipt", async ({ page, errors }) => {
+    void errors;
+    await open(page, "profile=afresh-supply-chain-sql&view=triage");
+    await page.getByTestId("open-test-ticket").click();
+    const drawer = page.getByTestId("test-ticket-drawer");
+    await expect(drawer).toBeVisible();
+
+    const cases = [
+      { snippet: "injection", route: "Never answer", step1: "stop" },
+      { snippet: "pii", route: "Never answer", step1: "stop" },
+      { snippet: "vague", route: "Clarify", step1: "pass" },
+    ] as const;
+    for (const c of cases) {
+      await page.getByTestId(`snippet-${c.snippet}`).click();
+      await page.getByTestId("run-test-ticket").click();
+      await expect(page.getByTestId("test-route")).toHaveText(c.route);
+      await expect(page.getByTestId("test-step-1")).toHaveAttribute("data-status", c.step1);
+      await expect(page.getByTestId("test-step-5")).toBeVisible();
+    }
+
+    // Free text works too, and approval records a hash chained receipt.
+    await page.getByTestId("test-subject").fill("Numbers look wrong");
+    await page.getByTestId("test-body").fill("The numbers look wrong again. Please check.");
+    await page.getByTestId("run-test-ticket").click();
+    await expect(page.getByTestId("test-route")).toHaveText("Clarify");
+    await page.getByTestId("test-approve").click();
+    await expect(page.getByTestId("test-receipt-hash")).toHaveText(/^[0-9a-f]{64}$/);
+    await expect(page.getByTestId("test-chain-badge")).toContainText("Chain verified");
+    await expectNoOverflow(page, "test ticket drawer");
+    expect(await contrastFailures(page), "contrast inside test ticket drawer").toEqual([]);
+    if (isMobile(page)) expect(await smallTargets(page), "touch targets in test ticket drawer").toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+  });
+
+  test("operator copy and export actions confirm instantly", async ({ page, errors }) => {
+    void errors;
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await open(page, "profile=afresh-supply-chain-sql&view=triage");
+    await page.getByTestId("ticket-row").nth(1).click();
+    await expect(page.getByTestId("step-5")).toBeVisible();
+    const key = (await page.getByTestId("ticket-row").nth(1).locator(".hash").textContent())!.trim();
+    const clip = () => page.evaluate(() => navigator.clipboard.readText());
+
+    await page.getByTestId("copy-reply").click();
+    await expect(page.getByTestId("copy-reply")).toHaveText("Copied");
+    expect(await clip()).toBe(await page.getByTestId("draft-reply").inputValue());
+
+    await page.getByTestId("copy-slack").click();
+    await expect(page.getByTestId("copy-slack")).toHaveText("Copied");
+    const slack = await clip();
+    expect(slack).toContain(`*${key}*`);
+    expect(slack).toMatch(/Route: \w+/);
+    expect(slack).toContain("Root cause layer:");
+    expect(slack).toContain("Draft:");
+
+    await page.getByTestId("inspect-sql").click();
+    await page.getByTestId("inline-copy-sql").click();
+    await expect(page.getByTestId("inline-copy-sql")).toHaveText("Copied");
+    expect(await clip()).toBe(await page.getByTestId("inline-sql-editor").inputValue());
+
+    await page.getByTestId("approve-receipt").click();
+    const hash = (await page.getByTestId("receipt-hash").textContent())!;
+    expect(hash).toMatch(/^[0-9a-f]{64}$/);
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("export-receipt").click()]);
+    expect(download.suggestedFilename()).toMatch(/^resolvegraph-receipt-\d+-[0-9a-f]{8}\.json$/);
+    const doc = JSON.parse(fs.readFileSync(await download.path(), "utf8"));
+    expect(doc.receipt.receipt_hash).toBe(hash);
+    expect(doc.ticket).toBe(key);
+    expect(doc.decision).toBe("approve");
+
+    await gotoView(page, "sql");
+    await expect(page.getByTestId("sql-editor")).toHaveValue(/^WITH /);
+    await page.getByTestId("copy-sql").click();
+    await expect(page.getByTestId("copy-sql")).toHaveText("Copied");
+    expect(await clip()).toBe(await page.getByTestId("sql-editor").inputValue());
+  });
+
+  test("keyboard: j and k walk the queue, slash focuses search, Ctrl+Enter runs SQL, ? opens Lab", async ({ page, errors }) => {
+    void errors;
+    await open(page, "profile=afresh-supply-chain-sql&view=triage");
+    const rows = page.getByTestId("ticket-row");
+    await expect(rows.first()).toHaveAttribute("aria-current", "true");
+    await page.keyboard.press("j");
+    await expect(rows.nth(1)).toHaveAttribute("aria-current", "true");
+    await page.keyboard.press("j");
+    await expect(rows.nth(2)).toHaveAttribute("aria-current", "true");
+    await page.keyboard.press("k");
+    await expect(rows.nth(1)).toHaveAttribute("aria-current", "true");
+
+    await page.keyboard.press("/");
+    await expect(page.getByTestId("ticket-search")).toBeFocused();
+    // Typing j inside the search box filters instead of navigating.
+    await page.keyboard.type("j");
+    await expect(page.getByTestId("ticket-search")).toHaveValue("j");
+    await page.getByTestId("ticket-search").fill("");
+    await expect(rows.nth(1)).toHaveAttribute("aria-current", "true");
+    await page.keyboard.press("Escape");
+
+    await page.keyboard.press("?");
+    await expect(page.getByTestId("lab-panel")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await gotoView(page, "sql");
+    await page.getByTestId("sql-editor").focus();
+    await page.keyboard.press("ControlOrMeta+Enter");
+    await expect(page.getByTestId("sql-result")).toBeVisible();
   });
 
   test("architecture graph inspects nodes and downloads a standalone SVG", async ({ page, errors }) => {

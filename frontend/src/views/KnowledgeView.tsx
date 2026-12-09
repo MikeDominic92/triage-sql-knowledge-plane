@@ -52,7 +52,7 @@ export function KnowledgeView() {
           {kb.error && <ErrorNote message={kb.error} />}
           {err && <ErrorNote message={err} />}
           {promo && (
-            <div className="inset mb-3 flex items-start gap-2 p-3" role="status" data-testid="promote-result">
+            <div className="inset mb-4 flex items-start gap-2 p-3" role="status" data-testid="promote-result">
               <CheckCircle2 width={16} height={16} className="mt-0.5 text-pass" aria-hidden />
               <p className="text-sm">
                 Promoted <strong>{promo.backlog_item.title}</strong>. Receipt <span className="num">#{promo.receipt.seq_num}</span>{" "}
@@ -60,12 +60,12 @@ export function KnowledgeView() {
               </p>
             </div>
           )}
-          <ol className="m-0 grid list-none gap-2 p-0">
+          <ol className="rows -my-2">
             {d?.backlog.slice(0, 8).map((b, i) => (
-              <li key={b.id} className="inset flex items-start gap-3 p-3">
-                <span className="num w-6 shrink-0 pt-0.5 text-sm font-semibold text-ink-3">{i + 1}</span>
+              <li key={b.id} className="flex items-start gap-3 py-2.5">
+                <span className="num w-5 shrink-0 pt-px text-sm text-ink-3">{i + 1}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold">{b.title}</p>
+                  <p className="text-sm font-medium">{b.title}</p>
                   <p className="mt-0.5 text-xs text-ink-2">
                     {b.item_type.replace("_", " ")}, owner <span className="hash text-xs">{b.owner}</span>
                     {typeof b.ticket_hits === "number" && b.ticket_hits > 0 && <>, <span className="num">{b.ticket_hits}</span> ticket hits</>}
@@ -81,15 +81,15 @@ export function KnowledgeView() {
           {d?.release_manifests.map((m) => {
             const blocked = m.items.some((it) => it.status === "block");
             return (
-              <div key={m.id} className="grid gap-2">
+              <div key={m.id} className="grid gap-2 [&+&]:mt-4 [&+&]:border-t [&+&]:border-line [&+&]:pt-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-semibold">{m.release} <span className="num text-sm font-normal text-ink-2">target {m.target_date}</span></p>
+                  <p className="text-sm font-semibold">{m.release} <span className="num text-sm font-normal text-ink-2">target {m.target_date}</span></p>
                   <Badge tone={blocked ? "block" : "pass"}>{blocked ? "Not ready" : "Ready"}</Badge>
                 </div>
                 <ul className="m-0 grid list-none gap-1.5 p-0">
                   {m.items.map((it) => (
                     <li key={it.label} className="flex items-start gap-2 text-sm">
-                      <span className={`trace-icon badge-${CHECK_TONE[it.status]} h-6 w-6`}>
+                      <span className={`trace-icon badge-${CHECK_TONE[it.status]}`}>
                         {it.status === "pass" ? <ClipboardCheck aria-hidden /> : it.status === "warn" ? <TriangleAlert aria-hidden /> : <OctagonX aria-hidden />}
                       </span>
                       <span className="min-w-0 pt-0.5">
@@ -114,7 +114,7 @@ export function KnowledgeView() {
               <tbody>
                 {d?.skills.filter((s) => s.lint_status === "pass").map((s) => (
                   <tr key={String(s.id)} data-testid="registry-row">
-                    <td className="mono font-semibold">{s.title}</td>
+                    <td className="mono font-medium">{s.title}</td>
                     <td className="mono">{s.owner}</td>
                     <td className="num">{s.version}</td>
                     <td className="num">{s.last_verified}</td>

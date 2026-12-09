@@ -1,55 +1,93 @@
 # DESIGN.md: ResolveGraph Visual, Interaction, and Accessibility Contract
 
-## 1. Visual Direction and Anti-Slop Stance
+## 1. Design Read: Precision Split-Pane Workbench
 
-ResolveGraph adopts an **Editorial Technical Instrument** aesthetic inspired by precision observability desks and clean engineering notebooks. Dense diagnostic work (SQL queries, lineage tables, citation diffs, and audit hashes) sits on calm matte surfaces with high legibility, crisp 1px structural hairlines, generous measure, and tabular numeric alignment.
+ResolveGraph is a daily operator tool, not a landing page. The visual reference is a **Linear plus Metabase precision workbench**: a quiet left workspace rail, flat white panes divided by 1px hairlines, monospaced identifiers, and dense but legible diagnostic tables. Structure comes from hairlines and alignment, never from shadows, gradients, or stacked rounded boxes.
 
 **Explicit Anti-Slop Bans (`REFLEX = 0`):**
-* Zero decorative neon glows, zero purple/cyan hero gradients, zero rainbow pill clouds, and zero eyebrow badges repeated above every heading.
-* Zero blurred glass behind SQL code, ticket prose, Help Center articles, or data tables.
-* Zero stacked glass-on-glass overlays.
-* Zero unmapped raw hex colors, arbitrary spacing values, or ad-hoc shadows outside semantic tokens in `tokens.json` and `frontend/src/styles/tokens.css`.
+* Zero warm cream or porcelain canvases. The canvas is cool zinc in light mode and graphite in dark mode.
+* Zero rounded cards nested inside rounded cards. A pane holds rows divided by hairlines, not more cards.
+* Zero eyebrow text above page titles. Each view gets ONE title and at most ONE single-line subtitle.
+* Zero rounded pill clouds. Filters are rectangular segmented tabs (`4px` corners, `1px` borders). Badges use `4px` corners.
+* Zero demo chrome in the primary layout. Tour, eval proof, reset, connection mode, and seed live inside the single `Lab & Evals` popover.
+* Zero decorative glows, hero gradients, glass blur behind content, or emoji.
+* Zero punctuation dashes (`—`, `–`, ` - `) in visible UI copy.
+* Zero unmapped raw hex colors in `frontend/src/**`. Every color resolves to a token in `tokens.json` and `frontend/src/styles/tokens.css`.
 
-## 2. Verified Late-2026 Stack Lock
+## 2. Stack Lock
 
-* **Framework:** React `19.3.1` + Vite `8.3.8` + TypeScript (strict mode).
-* **Styling:** Tailwind CSS `4.3.5` mapped directly to W3C DTCG `2025.10` semantic tokens in `tokens.json` and `frontend/src/styles/tokens.css`.
-* **Headless Primitives (Single Base Only):** `@base-ui/react` (`Tabs`, `Dialog`, `Select`, `Switch`, `Popover`, `Tooltip`). Never mix Radix or React Aria into the tree.
-* **Icons and Typography:** `lucide-react` (1.5px stroke, aligned with text baseline). Display and UI font: `Inter` (fallback system sans). Code, SQL, and SHA-256 receipts: `JetBrains Mono` (fallback system monospace).
-* **Typographic Rules:**
-  * Enforce `font-variant-numeric: tabular-nums` on every KPI counter, latency readout, SQL row count, eval score, confidence interval, and receipt hash prefix.
-  * Enforce `text-wrap: balance` on all `h1`, `h2`, and `h3` headings.
-  * Enforce `text-wrap: pretty` and `max-width: 66ch` on long-form Help Center articles, ticket prose, and draft replies.
-  * Enforce `flex-shrink: 0` on status dots, icons, and badges so flex rows never compress them.
+* **Framework:** React `19.3` + Vite `8` + TypeScript strict.
+* **Styling:** Tailwind CSS `4.3` with the default palette cleared (`--color-*: initial`) and remapped onto the semantic tokens below.
+* **Headless primitives (single base only):** `@base-ui/react` (`Dialog`, `Popover`, `Select`). Never mix Radix or React Aria.
+* **Icons:** `lucide-react`, 16px at 1.75 stroke in controls, aligned to the text baseline.
+* **Typography (self hosted, zero CDN):**
+  * Sans: `@fontsource-variable/geist` → `--font-sans: "Geist Variable", "Geist", system-ui, sans-serif;`
+  * Mono: `@fontsource-variable/jetbrains-mono` → `--font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;`
+  * Both are imported once in `frontend/src/main.tsx`. No Google Fonts request is ever made.
+* **Typographic rules:**
+  * Body text is `14px / 1.5`. Secondary metadata is `13px`. Nothing renders below `12px`.
+  * Ticket keys, SQL, citation keys, owners, and SHA-256 hashes use `--font-mono` with ligatures off.
+  * `font-variant-numeric: tabular-nums` on every counter, latency, row count, eval score, and hash.
+  * `text-wrap: balance` on headings; `text-wrap: pretty` and `max-width: 66ch` on ticket prose and drafts.
+  * `flex-shrink: 0` on status dots, icons, and badges.
 
-## 3. Three-Layer Material System (Light/Day and Dark/Night)
+## 3. Palette and Materiality
 
-Both Day (Light) and Night (Dark) themes share one semantic token contract (`[data-theme="light"]` and `[data-theme="dark"]` with instant toggle persisted in `localStorage` and synced to `prefers-color-scheme`):
+Both themes share one token contract (`[data-theme="light"]`, `[data-theme="dark"]`), toggled instantly, persisted in `localStorage` (`rg-theme`), and synced to `prefers-color-scheme` until the user chooses.
 
-1. **Layer 1: Calm Matte Content Surfaces (`backdrop-filter: none`).**
-   * Day mode uses warm porcelain canvas (`--surface-canvas`) paired with crisp white elevated paper cards (`--surface-card`) and soft parchment inset panels (`--surface-inset`) for SQL editors and evidence boxes.
-   * Night mode uses deep slate-obsidian canvas (`--surface-canvas`) paired with raised charcoal matte panels (`--surface-card`) and recessed ink wells (`--surface-inset`) topped with a subtle `1px` top directional rim (`--border-rim`).
-2. **Layer 2: Optical Frosted Chrome (Strictly Scoped).**
-   * Applied ONLY to the sticky top Workspace Chrome bar (brand mark, Profile Switcher, Day/Night toggle, Reset Demo Data, 90s Guided Tour trigger) and the slide-over 90-Second Tour / Eval Drawer.
-   * Uses `backdrop-filter: blur(18px) saturate(165%)`, `1px` specular top/bottom hairline, and degrades cleanly to opaque matte `--surface-card` under `@media (prefers-reduced-transparency: reduce)`.
-3. **Layer 3: Tactile Solid Primary Actions.**
-   * Primary CTAs (`Run SQL Check`, `Approve and Record Receipt`, `Promote to KB and Eval`) use solid high-contrast deep cobalt-teal (`--accent-primary`) with guaranteed `>= 4.5:1` foreground contrast, subtle `140ms` `cubic-bezier(0.23, 1, 0.32, 1)` press feedback (`scale(0.985)`), and `>= 44x44px` hit areas on mobile.
+| Role | Token | Light (cool zinc) | Dark (graphite obsidian) |
+| --- | --- | --- | --- |
+| Canvas and rail | `--surface-canvas` | `oklch(0.985 0.002 255)` | `oklch(0.138 0.008 260)` |
+| Primary pane | `--surface-pane` | `oklch(1 0 0)` | `oklch(0.175 0.009 260)` |
+| Recessed inset (SQL, hashes, wells) | `--surface-inset` | `oklch(0.962 0.004 255)` | `oklch(0.115 0.008 260)` |
+| Structural hairline | `--border-subtle` | `oklch(0.885 0.006 255)` | `oklch(0.265 0.009 260)` |
+| Strong rule | `--border-strong` | `oklch(0.78 0.008 255)` | `oklch(0.385 0.010 260)` |
+| Pane top rim | `--border-rim` | `oklch(1 0 0 / 0)` | `oklch(1 0 0 / 0.08)` |
+| Ink | `--ink-primary` | `oklch(0.185 0.012 255)` | `oklch(0.955 0.005 255)` |
+| Secondary ink | `--ink-secondary` | `oklch(0.42 0.012 255)` | `oklch(0.785 0.008 255)` |
+| Muted ink | `--ink-muted` | `oklch(0.49 0.010 255)` | `oklch(0.695 0.008 255)` |
+| Cobalt accent | `--accent-primary` | `oklch(0.455 0.145 252)` | `oklch(0.585 0.145 252)` |
 
-## 4. Navigation Hierarchy and Primary Views
+Status pairs (`--status-pass-*`, `--status-warn-*`, `--status-block-*`) keep foreground on background at `>= 4.5:1` in both themes. Derived roles (`--action-solid`, `--accent-ink`, `--control-border`, chart series) are defined only as mixes of the tokens above.
 
-One clean top bar (height 60px desktop, compact wrapping below 768px with zero overflow) plus 4 focused workspace tabs:
+**Materials:**
+1. **Panes** (`.pane`): `--surface-pane`, `1px --border-subtle`, `--radius-lg` (8px), no drop shadow in light mode, a `1px` inset top rim in dark mode. A pane header is separated from its body by a hairline, never by a nested box.
+2. **Insets** (`.inset`): recessed `--surface-inset` wells for SQL editors, hashes, and evidence. Insets never contain other insets.
+3. **Rows** (`.row`): list items inside a pane are divided by `border-bottom: 1px --border-subtle`. No per row rounding, no per row shadow.
+4. **Popovers and drawers**: solid `--surface-pane` with `--shadow-pop`. No backdrop blur anywhere.
+5. **Solid primary actions** (`.btn-primary`): `--action-solid` cobalt with `>= 4.5:1` label contrast and `scale(0.985)` press feedback.
 
-1. **Triage Queue:** Left filterable ticket rail + right Evidence and Approval Desk showing deterministic 5-step decision trace, grounded KB citations, human draft editor, explicit Approve / Reject / Escalate buttons, and live SHA-256 receipt preview.
-2. **Read-Only SQL Lab:** Preset diagnostic query library (orphan check, duplicate UPC window check, ETL lag drift check), syntax-clear SQL editor, `SELECT`/`WITH` sandbox guard badge (500 rows max, 2000ms timeout), tabular result grid, and deterministic 3-layer fault attribution card (`Upstream Data` vs `ETL Mapping` vs `UI Output`).
-3. **Weekly AI Ops Review:** Clean 4-card KPI strip (`Zero-Edit Rate`, `Reopened Tickets`, `Grounded Coverage`, `Golden Eval Pass`), weekly trend chart (inline accessible SVG, zero CDN), and recurring defect cluster table.
-4. **Knowledge Factory and Skill Registry:** Ranked Help Center update backlog, `SKILL.md` quality linter (owner, version, freshness date, secret/injection scan), pre-release readiness checklist, and one-click `Promote Defect to KB Rule and Eval Case` workflow.
+**Geometry:** `--radius-sm: 4px` (badges, segmented tabs, inputs inside dense rows), `--radius-md: 6px` (buttons, inputs, insets), `--radius-lg: 8px` (panes, popovers). No radius above 8px except the round status dot.
 
-An accessible collapsible **90-Second Guided Tour** checklist and **Eval Status Drawer** (`56/56` cases, Brier Skill Score, Wilson 95% CI, `0.00` leak rate) open smoothly without obstructing underlying reading panels.
+## 4. Layout and Navigation
 
-## 5. Motion, Accessibility, and Viewport Floor (`FLOOR = 0`)
+* **Desktop (`>= 1024px`):** a 220px left workspace rail on the canvas, separated from content by a hairline. Top: ResolveGraph mark and the workspace profile switcher. Middle: primary navigation (`Triage Queue`, `SQL Root-Cause Lab`, `Weekly AI Ops`, `Knowledge Factory`, `Architecture`) with a 2px cobalt active bar. Bottom: ONE quiet `Lab & Evals` trigger and the theme toggle.
+* **Below `1024px` (320, 390, 768):** the same rail element collapses into one compact top bar row (mark, profile switcher, `Lab & Evals`, theme) plus a horizontally scrollable nav strip. Every control is `>= 44x44px` and the document never scrolls horizontally.
+* **Page header:** one `h1` (the workspace name) and one single-line subtitle, truncated with an ellipsis. Contextual actions sit on the right of the same row.
+* **Lab & Evals popover:** connection mode (`Live API` or `Browser Sandbox`) with the seed, `Guided Tour (90s)`, `Eval Suite` with the live pass count, `Reset Workspace`, the keyboard shortcut list, and one quiet synthetic data line.
 
-* **Contrast Floor:** WCAG 2.2 AA minimum `4.5:1` for all body text and button labels, `3:1` for icons, focus rings, and form borders in BOTH Light and Dark modes.
-* **Touch Target Floor:** Minimum `44x44px` interactive controls across mobile (`320px`, `390px`, `768px`) with clear spacing (`>= 8px`).
-* **Zero Horizontal Overflow:** `document.documentElement.scrollWidth <= document.documentElement.clientWidth` verified at `320x728`, `390x844`, `768x1024`, and `1440x900` in Light and Dark modes across all 4 company presets.
-* **Keyboard and Focus:** Visible `2px` high-contrast `:focus-visible` outline (`outline-offset: 2px`) on every interactive element, logical tab order, Escape closes drawers/dialogs.
-* **Motion Hygiene:** GPU-only `transform` and `opacity`, `0ms` on high-frequency tab/SQL actions, `<= 220ms` `cubic-bezier(0.23, 1, 0.32, 1)` on drawers/modals, hover effects gated behind `@media (hover: hover) and (pointer: fine)`, full `@media (prefers-reduced-motion: reduce)` override removing spatial motion.
+## 5. Primary Views
+
+1. **Triage Queue (split pane desk):** left queue pane with search, rectangular segmented route filters, and hairline rows (status dot, mono key, subject, priority, week). Right desk with the ticket header (`Inspect in SQL`, `Copy Slack Summary`), an inline collapsible SQL workbench that uses the same read only guard as the SQL Lab, the editable draft (`Copy Reply`, `Approve and Record Receipt`, `Reject`, `Escalate`), the receipt (`Export Receipt JSON`), the five step deterministic trace, and grounded citations. `+ Test Ticket` opens a drawer that runs any custom ticket through the same five step engine.
+2. **SQL Root-Cause Lab:** preset library, read only editor (`Cmd/Ctrl+Enter` runs, `Copy SQL`), write block test, result grid, and three layer fault attribution.
+3. **Weekly AI Ops:** one KPI strip divided by hairlines, two small inline SVG charts, and the defect cluster table.
+4. **Knowledge Factory:** ranked backlog rows, `SKILL.md` linter, readiness checklist, trusted registry, and `Promote Defect to KB Rule and Eval Case`.
+5. **Architecture:** interactive proof graph with inspector and SVG download.
+
+## 6. Keyboard
+
+| Key | Action |
+| --- | --- |
+| `j` / `k` | Next or previous ticket in the queue (ignored while typing) |
+| `/` | Focus ticket search |
+| `Cmd/Ctrl + Enter` | Run SQL in any SQL editor |
+| `?` | Open `Lab & Evals` |
+| `Esc` | Close popovers and drawers |
+
+## 7. Motion, Accessibility, and Viewport Floor (`FLOOR = 0`)
+
+* **Contrast:** WCAG 2.2 AA `4.5:1` for text and labels, `3:1` for icons, focus rings, and form borders, in both themes.
+* **Touch targets:** `>= 44x44px` for every control below `1024px`. Dense `32px` controls are allowed only at `>= 1024px` with a fine pointer layout.
+* **Zero horizontal overflow** at `320x728`, `390x844`, `768x1024`, and `1440x900` in both themes across all 4 company presets, and zero header controls clipped at the right edge.
+* **Focus:** visible `2px` `--accent-focus-ring` outline with `2px` offset; Escape closes every overlay; logical tab order.
+* **Motion:** `transform` and `opacity` only, `<= 180ms` `cubic-bezier(0.23, 1, 0.32, 1)` on overlays, `0ms` on navigation and SQL actions, hover gated behind `(hover: hover) and (pointer: fine)`, full `prefers-reduced-motion` override.

@@ -17,7 +17,7 @@ export function ProfileSwitcher() {
     >
       <Select.Label className="sr-only">Company preset</Select.Label>
       <Select.Trigger
-        className="btn btn-secondary w-full min-w-0 justify-between px-3 font-medium lg:w-72"
+        className="btn btn-secondary w-full min-w-0 justify-between gap-2 px-2.5 font-medium"
         data-testid="profile-switcher"
         aria-label="Company preset"
       >
@@ -30,7 +30,7 @@ export function ProfileSwitcher() {
         </Select.Icon>
       </Select.Trigger>
       <Select.Portal>
-        <Select.Positioner className="z-[60]" sideOffset={6} alignItemWithTrigger={false}>
+        <Select.Positioner className="z-[60]" sideOffset={4} align="start" collisionPadding={8} alignItemWithTrigger={false}>
           <Select.Popup className="select-popup">
             <Select.List>
               {profiles.map((p) => (
@@ -39,7 +39,7 @@ export function ProfileSwitcher() {
                     <Check width={16} height={16} aria-hidden />
                   </Select.ItemIndicator>
                   <span className="col-start-2 min-w-0">
-                    <Select.ItemText className="block font-semibold">{p.label}</Select.ItemText>
+                    <Select.ItemText className="block font-medium">{p.label}</Select.ItemText>
                     <span className="block text-xs text-ink-2">{p.company_archetype}</span>
                   </span>
                 </Select.Item>

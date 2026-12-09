@@ -39,7 +39,7 @@ export function OpsView() {
 
   return (
     <div className="grid gap-4">
-      <div className="grid grid-cols-1 gap-3 xs:grid-cols-2 xl:grid-cols-4" data-testid="kpi-strip">
+      <div className="grid grid-cols-1 gap-px overflow-clip rounded-lg border border-line bg-line xs:grid-cols-2 xl:grid-cols-4 [&>*]:bg-pane" data-testid="kpi-strip">
         <Kpi label="Zero-Edit Rate" value={pct(d.zero_edit_rate)} foot={<>grounded replies approved unchanged</>} testId="kpi-zero-edit" />
         <Kpi label="Reopened Tickets" value={d.reopened_count} foot={<>of <span className="num">{d.total_tickets}</span> tickets this period</>} />
         <Kpi label="Grounded Coverage" value={fixed(d.grounded_coverage)} foot={<>mean retrieval coverage, floor <span className="num">0.60</span></>} />
@@ -48,9 +48,9 @@ export function OpsView() {
 
       <Card
         title="Weekly throughput and quality"
-        sub="Two small charts on separate scales: tickets triaged per week and the zero edit rate of grounded replies."
+        sub="Tickets triaged per week and the zero edit rate of grounded replies, on separate scales."
         actions={
-          <button type="button" className="btn btn-secondary" aria-pressed={showTable} onClick={() => setShowTable((s) => !s)}>
+          <button type="button" className="btn btn-ghost" aria-pressed={showTable} onClick={() => setShowTable((s) => !s)}>
             <Table2 aria-hidden />
             {showTable ? "Show charts" : "Show table"}
           </button>
@@ -74,11 +74,11 @@ export function OpsView() {
         ) : (
           <div className="grid gap-6 md:grid-cols-2">
             <figure className="m-0 min-w-0">
-              <figcaption className="mb-2 text-sm font-semibold">Tickets triaged per week</figcaption>
+              <figcaption className="mb-2 text-sm font-medium">Tickets triaged per week</figcaption>
               <ColumnChart testId="chart-throughput" data={series.map((w) => ({ label: w.week, value: w.tickets }))} title="Tickets triaged per week" desc={series.map((w) => `${w.week}: ${w.tickets}`).join(", ")} />
             </figure>
             <figure className="m-0 min-w-0">
-              <figcaption className="mb-2 text-sm font-semibold">Zero edit rate, grounded replies</figcaption>
+              <figcaption className="mb-2 text-sm font-medium">Zero edit rate, grounded replies</figcaption>
               <LineChart testId="chart-quality" data={series.map((w) => ({ label: w.week, value: w.zero_edit_rate }))} max={1} format={(v) => pct(v)} title="Zero edit rate per week" desc={series.map((w) => `${w.week}: ${pct(w.zero_edit_rate)}`).join(", ")} />
             </figure>
           </div>
@@ -104,7 +104,7 @@ export function OpsView() {
                 const done = promoted[c.id];
                 return (
                   <tr key={c.id}>
-                    <td className="font-semibold">{c.cluster}</td>
+                    <td className="font-medium">{c.cluster}</td>
                     <td className="num">{c.count}</td>
                     <td><LayerBadge layer={c.layer} /></td>
                     <td><RouteBadge route={c.route} /></td>

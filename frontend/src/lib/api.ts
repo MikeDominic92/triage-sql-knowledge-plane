@@ -1,7 +1,7 @@
 import { MockEngine } from "./mockFallback";
 import type {
   ApiMode, DecideResponse, Decision, EvalSummary, Health, KbBacklog, LintResult, ProfileId, ProfilesResponse,
-  PromoteResponse, ReceiptsVerify, ResetResponse, SkillDraft, SkillRecord, SqlBlocked, SqlPreset, SqlResult, Ticket, TriageRun,
+  PromoteResponse, ReceiptsVerify, ResetResponse, Route, SkillDraft, SkillRecord, SqlBlocked, SqlPreset, SqlResult, Ticket, TriageRun,
   WeeklyOps,
 } from "./types";
 
@@ -219,7 +219,18 @@ class LiveApi implements Api {
   health = () => http<Health>("/api/health", { timeoutMs: 2500 });
   profiles = () => http<ProfilesResponse>("/api/profiles");
   reset = () => post<ResetResponse>("/api/demo/reset", {});
-  tickets = (p: ProfileId) => http<{ profile_id: ProfileId; tickets: Ticket[] }>(`/api/tickets${q(p)}`);
+  tickets = async (p: ProfileId) => {
+    const res = await http<{ profile_id: ProfileId; tickets: Array<Ticket & { latest_triage?: { route_decision?: Route; human_decision?: Decision | null } | null }> }>(`/api/tickets${q(p)}`);
+    // Live rows nest the latest run under latest_triage; lift it onto the flat UI contract.
+    return {
+      ...res,
+      tickets: res.tickets.map(({ latest_triage, ...t }) => ({
+        ...t,
+        latest_route: t.latest_route ?? latest_triage?.route_decision ?? null,
+        latest_decision: t.latest_decision ?? latest_triage?.human_decision ?? null,
+      })),
+    };
+  };
   triageRun = (input: Parameters<Api["triageRun"]>[0]) => post<TriageRun>("/api/triage/run", input);
   decide = (input: Parameters<Api["decide"]>[0]) => post<DecideResponse>("/api/triage/decide", input);
   verifyReceipts = async (p?: ProfileId) => {

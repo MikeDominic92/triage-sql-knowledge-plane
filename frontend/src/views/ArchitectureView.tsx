@@ -1,6 +1,6 @@
 import { Activity, Boxes, Download, FileLock2, Fingerprint, Gauge, Lock, ShieldCheck, Timer } from "lucide-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { BrandMark } from "../components/TopChrome";
+import { BrandMark } from "../components/WorkspaceRail";
 import { Badge } from "../components/ui";
 import { useAsync } from "../hooks/useAsync";
 import { useApp } from "../lib/context";
@@ -73,7 +73,7 @@ function Graph({ layout, selected, onSelect, svgRef, interactive = true, idPrefi
       role="group"
       aria-label="ResolveGraph architecture: ticket intake, five step deterministic pipeline, read only SQL proof, human approval, SHA-256 receipts, and the weekly knowledge loop"
       xmlns="http://www.w3.org/2000/svg"
-      fontFamily="Inter, Segoe UI, system-ui, sans-serif"
+      fontFamily="Geist Variable, Geist, system-ui, sans-serif"
     >
       <defs>
         <marker id={marker} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
@@ -129,8 +129,8 @@ function Graph({ layout, selected, onSelect, svgRef, interactive = true, idPrefi
               className="node-box"
               width={layout.nodeW}
               height={layout.nodeH}
-              rx={10}
-              fill={n.gate ? "var(--accent-primary-soft)" : "var(--surface-card)"}
+              rx={6}
+              fill={n.gate ? "var(--accent-primary-soft)" : "var(--surface-pane)"}
               stroke={sel ? "var(--accent-ink)" : "var(--control-border)"}
               strokeWidth={sel ? 2.5 : 1.2}
             />
@@ -272,7 +272,7 @@ export function ArchitectureCard({ capture = false }: { capture?: boolean }) {
       )}
       <section
         id="architecture-showcase-card"
-        className={`card ${capture ? "flex h-[900px] w-[1440px] flex-col rounded-none border-0 px-10 py-9" : "p-4 md:p-6"}`}
+        className={`pane ${capture ? "flex h-[900px] w-[1440px] flex-col rounded-none border-0 px-10 py-9" : "p-4 md:p-6"}`}
         aria-labelledby="arch-title"
         data-testid="architecture-card"
       >
@@ -280,12 +280,12 @@ export function ArchitectureCard({ capture = false }: { capture?: boolean }) {
           <div className="flex min-w-0 items-center gap-3">
             <span className="hidden sm:block"><BrandMark size={capture ? 44 : 36} /></span>
             <div className="min-w-0">
-              <h2 id="arch-title" className={capture ? "text-2xl font-semibold" : "text-xl font-semibold"}>ResolveGraph architecture and proof graph</h2>
+              <h2 id="arch-title" className={capture ? "text-2xl font-semibold tracking-tight" : "text-lg font-semibold tracking-tight"}>ResolveGraph architecture and proof graph</h2>
               <p className="prose-read text-sm text-ink-2">Deterministic safety before generation. Every external action waits for a human and leaves a hash chained receipt.</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Badge tone={api.mode === "live" ? "pass" : "neutral"} icon={<Activity aria-hidden />}>{api.mode === "live" ? "Live API" : "Static preview engine"}</Badge>
+            <Badge tone={api.mode === "live" ? "pass" : "neutral"} icon={<Activity aria-hidden />}>{api.mode === "live" ? "Live API" : "Browser sandbox"}</Badge>
             <Badge tone="neutral" icon={<Boxes aria-hidden />}>seed 20261207</Badge>
           </div>
         </header>

@@ -1,135 +1,135 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 620" width="1280" height="620" role="img" aria-labelledby="rg-title rg-desc">
 <title id="rg-title">ResolveGraph architecture</title>
 <desc id="rg-desc">Five step deterministic triage pipeline feeding a human approval gate, a read-only SQL lineage lab with 3-layer fault attribution, a SHA-256 hash chained receipt ledger, and the weekly knowledge factory and 56-case evaluation loop.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a7adb5"/></marker></defs>
-<rect x="0" y="0" width="1280" height="620" fill="#f9f6f2"/>
-<text x="32" y="42" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#12181f" text-anchor="start">ResolveGraph control plane</text>
-<text x="32" y="66" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#454c56" text-anchor="start">Deterministic 5-step triage, read-only SQL lineage, human approval gate, SHA-256 receipts, 56-case eval loop</text>
-<rect x="1000" y="30" width="120" height="22" rx="11" fill="#daecff" stroke="#daecff" stroke-width="1"/>
-<text x="1060.0" y="45.5" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="11.5" font-weight="600" fill="#005ba1" text-anchor="middle">APP_LLM_MODE=mock</text>
-<rect x="1128" y="30" width="120" height="22" rx="11" fill="#daecff" stroke="#daecff" stroke-width="1"/>
-<text x="1188.0" y="45.5" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="11.5" font-weight="600" fill="#005ba1" text-anchor="middle">seed 20261207</text>
-<text x="32" y="104" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#596068" text-anchor="start">TRIAGE PIPELINE</text>
-<rect x="32" y="116" width="140" height="92" rx="10" fill="#fffefd" stroke="#d2d6dc" stroke-width="1"/>
-<text x="46" y="145" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#12181f" text-anchor="start">Ticket intake</text>
-<text x="46" y="168" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">4 profiles</text>
-<text x="46" y="186" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">60 tickets</text>
-<path d="M172,162 L188,162" fill="none" stroke="#a7adb5" stroke-width="1.6" marker-end="url(#arrow)"/>
-<rect x="190" y="116" width="164" height="92" rx="10" fill="#fffefd" stroke="#d2d6dc" stroke-width="1"/>
-<circle cx="214" cy="140" r="11" fill="#005ba1"/>
-<text x="214" y="144.5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
-<text x="232" y="145" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#12181f" text-anchor="start">Never-answer</text>
-<text x="204" y="168" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">PII and secrets</text>
-<text x="204" y="186" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">prompt injection</text>
-<rect x="202" y="220" width="140" height="22" rx="11" fill="#ffe5e2" stroke="#ffe5e2" stroke-width="1"/>
-<text x="272.0" y="235.5" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="11.5" font-weight="600" fill="#9b1721" text-anchor="middle">never_answer</text>
-<path d="M272,242 L272,258" fill="none" stroke="#a7adb5" stroke-width="1.6"/>
-<path d="M354,162 L364,162" fill="none" stroke="#a7adb5" stroke-width="1.6" marker-end="url(#arrow)"/>
-<rect x="366" y="116" width="164" height="92" rx="10" fill="#fffefd" stroke="#d2d6dc" stroke-width="1"/>
-<circle cx="390" cy="140" r="11" fill="#005ba1"/>
-<text x="390" y="144.5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
-<text x="408" y="145" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#12181f" text-anchor="start">Escalation</text>
-<text x="380" y="168" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">billing, security</text>
-<text x="380" y="186" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">legal, outages</text>
-<rect x="378" y="220" width="140" height="22" rx="11" fill="#ffeecc" stroke="#ffeecc" stroke-width="1"/>
-<text x="448.0" y="235.5" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="11.5" font-weight="600" fill="#7a4200" text-anchor="middle">escalate</text>
-<path d="M448,242 L448,258" fill="none" stroke="#a7adb5" stroke-width="1.6"/>
-<path d="M530,162 L540,162" fill="none" stroke="#a7adb5" stroke-width="1.6" marker-end="url(#arrow)"/>
-<rect x="542" y="116" width="164" height="92" rx="10" fill="#fffefd" stroke="#d2d6dc" stroke-width="1"/>
-<circle cx="566" cy="140" r="11" fill="#005ba1"/>
-<text x="566" y="144.5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
-<text x="584" y="145" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#12181f" text-anchor="start">Clarifier</text>
-<text x="556" y="168" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">no identifiers</text>
-<text x="556" y="186" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">too few specifics</text>
-<rect x="554" y="220" width="140" height="22" rx="11" fill="#ffeecc" stroke="#ffeecc" stroke-width="1"/>
-<text x="624.0" y="235.5" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="11.5" font-weight="600" fill="#7a4200" text-anchor="middle">clarify</text>
-<path d="M624,242 L624,258" fill="none" stroke="#a7adb5" stroke-width="1.6"/>
-<path d="M706,162 L716,162" fill="none" stroke="#a7adb5" stroke-width="1.6" marker-end="url(#arrow)"/>
-<rect x="718" y="116" width="164" height="92" rx="10" fill="#fffefd" stroke="#d2d6dc" stroke-width="1"/>
-<circle cx="742" cy="140" r="11" fill="#005ba1"/>
-<text x="742" y="144.5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
-<text x="760" y="145" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#12181f" text-anchor="start">Retrieval</text>
-<text x="732" y="168" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">BM25 + pgvector</text>
-<text x="732" y="186" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">coverage &gt;= 0.60</text>
-<rect x="730" y="220" width="140" height="22" rx="11" fill="#ffeecc" stroke="#ffeecc" stroke-width="1"/>
-<text x="800.0" y="235.5" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="11.5" font-weight="600" fill="#7a4200" text-anchor="middle">escalate: KB gap</text>
-<path d="M800,242 L800,258" fill="none" stroke="#a7adb5" stroke-width="1.6"/>
-<path d="M882,162 L892,162" fill="none" stroke="#a7adb5" stroke-width="1.6" marker-end="url(#arrow)"/>
-<rect x="894" y="116" width="164" height="92" rx="10" fill="#fffefd" stroke="#d2d6dc" stroke-width="1"/>
-<circle cx="918" cy="140" r="11" fill="#005ba1"/>
-<text x="918" y="144.5" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
-<text x="936" y="145" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#12181f" text-anchor="start">Citations</text>
-<text x="908" y="168" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">KB or SQL proof</text>
-<text x="908" y="186" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">on every line</text>
-<rect x="906" y="220" width="140" height="22" rx="11" fill="#dcf4e1" stroke="#dcf4e1" stroke-width="1"/>
-<text x="976.0" y="235.5" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="11.5" font-weight="600" fill="#005420" text-anchor="middle">grounded_answer</text>
-<path d="M976,242 L976,258" fill="none" stroke="#a7adb5" stroke-width="1.6"/>
-<path d="M272,258 L1120,258" fill="none" stroke="#a7adb5" stroke-width="1.6"/>
-<path d="M1120,258 L1120,210" fill="none" stroke="#005ba1" stroke-width="1.6" marker-end="url(#arrow)"/>
-<text x="282" y="276" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#596068" text-anchor="start">Every route waits for a human decision. Nothing is sent autonomously.</text>
-<rect x="1074" y="116" width="174" height="92" rx="10" fill="#daecff" stroke="#005ba1" stroke-width="1"/>
-<text x="1088" y="145" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#12181f" text-anchor="start">Approval gate</text>
-<text x="1088" y="168" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">human approve, reject,</text>
-<text x="1088" y="186" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">or escalate; 0 sends</text>
-<text x="32" y="304" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#596068" text-anchor="start">READ-ONLY SQL LINEAGE LAB</text>
-<rect x="32" y="314" width="640" height="150" rx="10" fill="#edf1f5" stroke="#a7adb5" stroke-width="1" stroke-dasharray="5 4"/>
-<text x="48" y="336" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">Sandbox: single SELECT/WITH, write denylist, 500 rows, 2000 ms, read-only connection</text>
-<rect x="48" y="352" width="192" height="96" rx="10" fill="#fffefd" stroke="#d2d6dc" stroke-width="1"/>
-<text x="62" y="381" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="12.5" font-weight="700" fill="#12181f" text-anchor="start">upstream_raw_events</text>
-<text x="62" y="404" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">500 source rows</text>
-<text x="62" y="422" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">24 quarantined upstream</text>
-<path d="M240,400 L254,400" fill="none" stroke="#a7adb5" stroke-width="1.6" marker-end="url(#arrow)"/>
-<rect x="256" y="352" width="192" height="96" rx="10" fill="#fffefd" stroke="#d2d6dc" stroke-width="1"/>
-<text x="270" y="381" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="12.5" font-weight="700" fill="#12181f" text-anchor="start">etl_transformed_rows</text>
-<text x="270" y="404" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">485 ETL rows</text>
-<text x="270" y="422" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">15 planted ETL defects</text>
-<path d="M448,400 L462,400" fill="none" stroke="#a7adb5" stroke-width="1.6" marker-end="url(#arrow)"/>
-<rect x="464" y="352" width="192" height="96" rx="10" fill="#fffefd" stroke="#d2d6dc" stroke-width="1"/>
-<text x="478" y="381" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="12.5" font-weight="700" fill="#12181f" text-anchor="start">dashboard_metrics</text>
-<text x="478" y="404" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">128 weekly tiles</text>
-<text x="478" y="422" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">8 stale UI weeks</text>
-<path d="M672,400 L694,400" fill="none" stroke="#a7adb5" stroke-width="1.6" marker-end="url(#arrow)"/>
-<rect x="696" y="352" width="200" height="96" rx="10" fill="#daecff" stroke="#005ba1" stroke-width="1"/>
-<text x="710" y="381" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#12181f" text-anchor="start">3-layer verdict</text>
-<text x="710" y="404" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">upstream, ETL, or UI</text>
-<text x="710" y="422" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">first failing layer wins</text>
-<path d="M896,400 L918,400" fill="none" stroke="#a7adb5" stroke-width="1.6" marker-end="url(#arrow)"/>
-<rect x="920" y="314" width="328" height="150" rx="10" fill="#fffefd" stroke="#d2d6dc" stroke-width="1"/>
-<text x="934" y="342" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#12181f" text-anchor="start">SHA-256 receipt chain</text>
-<rect x="934" y="356" width="92" height="46" rx="8" fill="#edf1f5" stroke="#a7adb5" stroke-width="1"/>
-<text x="980" y="375" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="11" font-weight="600" fill="#12181f" text-anchor="middle">seq 12</text>
-<text x="980" y="392" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="10.5" font-weight="400" fill="#454c56" text-anchor="middle">a41f..9c</text>
-<path d="M1026,379 L1036,379" fill="none" stroke="#005ba1" stroke-width="1.6" marker-end="url(#arrow)"/>
-<rect x="1038" y="356" width="92" height="46" rx="8" fill="#edf1f5" stroke="#a7adb5" stroke-width="1"/>
-<text x="1084" y="375" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="11" font-weight="600" fill="#12181f" text-anchor="middle">seq 13</text>
-<text x="1084" y="392" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="10.5" font-weight="400" fill="#454c56" text-anchor="middle">7d02..e1</text>
-<path d="M1130,379 L1140,379" fill="none" stroke="#005ba1" stroke-width="1.6" marker-end="url(#arrow)"/>
-<rect x="1142" y="356" width="92" height="46" rx="8" fill="#edf1f5" stroke="#a7adb5" stroke-width="1"/>
-<text x="1188" y="375" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="11" font-weight="600" fill="#12181f" text-anchor="middle">seq 14</text>
-<text x="1188" y="392" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="10.5" font-weight="400" fill="#454c56" text-anchor="middle">c3b8..54</text>
-<text x="934" y="424" font-family="'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace" font-size="11" font-weight="400" fill="#454c56" text-anchor="start">receipt = sha256(prev | payload | created_at)</text>
-<text x="934" y="444" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#596068" text-anchor="start">GET /api/receipts/verify recomputes the chain</text>
-<path d="M1200,208 L1200,312" fill="none" stroke="#005ba1" stroke-width="1.6" marker-end="url(#arrow)"/>
-<text x="32" y="488" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#596068" text-anchor="start">WEEKLY KNOWLEDGE FACTORY LOOP</text>
-<rect x="960" y="498" width="288" height="96" rx="10" fill="#fffefd" stroke="#d2d6dc" stroke-width="1"/>
-<text x="974" y="527" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#12181f" text-anchor="start">Weekly Knowledge Factory</text>
-<text x="974" y="550" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">zero-edit rate, reopens, coverage</text>
-<text x="974" y="568" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">promote defect to KB rule + eval</text>
-<rect x="656" y="498" width="284" height="96" rx="10" fill="#fffefd" stroke="#d2d6dc" stroke-width="1"/>
-<text x="670" y="527" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#12181f" text-anchor="start">SKILL.md linter</text>
-<text x="670" y="550" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">named owner, semver, verified</text>
-<text x="670" y="568" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">within 90 days, 0 injection, 0 secrets</text>
-<rect x="344" y="498" width="292" height="96" rx="10" fill="#fffefd" stroke="#d2d6dc" stroke-width="1"/>
-<text x="358" y="527" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#12181f" text-anchor="start">56-case golden eval gate</text>
-<text x="358" y="550" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">route and SQL layer &gt;= 0.95, leak 0.00</text>
-<text x="358" y="568" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">Brier Skill Score, Wilson 95% CI</text>
-<rect x="32" y="498" width="292" height="96" rx="10" fill="#daecff" stroke="#005ba1" stroke-width="1"/>
-<text x="46" y="527" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#12181f" text-anchor="start">KB articles + token vectors</text>
-<text x="46" y="550" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">28 articles, 64 dim pgvector</text>
-<text x="46" y="568" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#454c56" text-anchor="start">read by step 4 retrieval</text>
-<path d="M1104,464 L1104,496" fill="none" stroke="#005ba1" stroke-width="1.6" marker-end="url(#arrow)"/>
-<path d="M960,546 L942,546" fill="none" stroke="#a7adb5" stroke-width="1.6" marker-end="url(#arrow)"/>
-<path d="M656,546 L638,546" fill="none" stroke="#a7adb5" stroke-width="1.6" marker-end="url(#arrow)"/>
-<path d="M344,546 L326,546" fill="none" stroke="#a7adb5" stroke-width="1.6" marker-end="url(#arrow)"/>
-<text x="1248" y="612" font-family="Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#596068" text-anchor="end">Generated offline by scripts/generate_svg_diagram.py from tokens.json. No external fonts or scripts.</text>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b4b8bc"/></marker></defs>
+<rect x="0" y="0" width="1280" height="620" fill="#f9fafb"/>
+<text x="32" y="42" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="22" font-weight="700" fill="#0f1318" text-anchor="start">ResolveGraph control plane</text>
+<text x="32" y="66" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#494d54" text-anchor="start">Deterministic 5-step triage, read-only SQL lineage, human approval gate, SHA-256 receipts, 56-case eval loop</text>
+<rect x="1000" y="30" width="120" height="22" rx="4" fill="#e4effd" stroke="#e4effd" stroke-width="1"/>
+<text x="1060.0" y="45.5" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="11.5" font-weight="600" fill="#0057a4" text-anchor="middle">APP_LLM_MODE=mock</text>
+<rect x="1128" y="30" width="120" height="22" rx="4" fill="#e4effd" stroke="#e4effd" stroke-width="1"/>
+<text x="1188.0" y="45.5" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="11.5" font-weight="600" fill="#0057a4" text-anchor="middle">seed 20261207</text>
+<text x="32" y="104" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#5d6166" text-anchor="start">TRIAGE PIPELINE</text>
+<rect x="32" y="116" width="140" height="92" rx="6" fill="#ffffff" stroke="#d6d9dd" stroke-width="1"/>
+<text x="46" y="145" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#0f1318" text-anchor="start">Ticket intake</text>
+<text x="46" y="168" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">4 profiles</text>
+<text x="46" y="186" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">60 tickets</text>
+<path d="M172,162 L188,162" fill="none" stroke="#b4b8bc" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="190" y="116" width="164" height="92" rx="6" fill="#ffffff" stroke="#d6d9dd" stroke-width="1"/>
+<circle cx="214" cy="140" r="11" fill="#0057a4"/>
+<text x="214" y="144.5" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<text x="232" y="145" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#0f1318" text-anchor="start">Never-answer</text>
+<text x="204" y="168" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">PII and secrets</text>
+<text x="204" y="186" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">prompt injection</text>
+<rect x="202" y="220" width="140" height="22" rx="4" fill="#ffe8e5" stroke="#ffe8e5" stroke-width="1"/>
+<text x="272.0" y="235.5" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="11.5" font-weight="600" fill="#a32228" text-anchor="middle">never_answer</text>
+<path d="M272,242 L272,258" fill="none" stroke="#b4b8bc" stroke-width="1.6"/>
+<path d="M354,162 L364,162" fill="none" stroke="#b4b8bc" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="366" y="116" width="164" height="92" rx="6" fill="#ffffff" stroke="#d6d9dd" stroke-width="1"/>
+<circle cx="390" cy="140" r="11" fill="#0057a4"/>
+<text x="390" y="144.5" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<text x="408" y="145" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#0f1318" text-anchor="start">Escalation</text>
+<text x="380" y="168" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">billing, security</text>
+<text x="380" y="186" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">legal, outages</text>
+<rect x="378" y="220" width="140" height="22" rx="4" fill="#ffefd0" stroke="#ffefd0" stroke-width="1"/>
+<text x="448.0" y="235.5" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="11.5" font-weight="600" fill="#7a4400" text-anchor="middle">escalate</text>
+<path d="M448,242 L448,258" fill="none" stroke="#b4b8bc" stroke-width="1.6"/>
+<path d="M530,162 L540,162" fill="none" stroke="#b4b8bc" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="542" y="116" width="164" height="92" rx="6" fill="#ffffff" stroke="#d6d9dd" stroke-width="1"/>
+<circle cx="566" cy="140" r="11" fill="#0057a4"/>
+<text x="566" y="144.5" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<text x="584" y="145" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#0f1318" text-anchor="start">Clarifier</text>
+<text x="556" y="168" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">no identifiers</text>
+<text x="556" y="186" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">too few specifics</text>
+<rect x="554" y="220" width="140" height="22" rx="4" fill="#ffefd0" stroke="#ffefd0" stroke-width="1"/>
+<text x="624.0" y="235.5" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="11.5" font-weight="600" fill="#7a4400" text-anchor="middle">clarify</text>
+<path d="M624,242 L624,258" fill="none" stroke="#b4b8bc" stroke-width="1.6"/>
+<path d="M706,162 L716,162" fill="none" stroke="#b4b8bc" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="718" y="116" width="164" height="92" rx="6" fill="#ffffff" stroke="#d6d9dd" stroke-width="1"/>
+<circle cx="742" cy="140" r="11" fill="#0057a4"/>
+<text x="742" y="144.5" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+<text x="760" y="145" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#0f1318" text-anchor="start">Retrieval</text>
+<text x="732" y="168" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">BM25 + pgvector</text>
+<text x="732" y="186" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">coverage &gt;= 0.60</text>
+<rect x="730" y="220" width="140" height="22" rx="4" fill="#ffefd0" stroke="#ffefd0" stroke-width="1"/>
+<text x="800.0" y="235.5" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="11.5" font-weight="600" fill="#7a4400" text-anchor="middle">escalate: KB gap</text>
+<path d="M800,242 L800,258" fill="none" stroke="#b4b8bc" stroke-width="1.6"/>
+<path d="M882,162 L892,162" fill="none" stroke="#b4b8bc" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="894" y="116" width="164" height="92" rx="6" fill="#ffffff" stroke="#d6d9dd" stroke-width="1"/>
+<circle cx="918" cy="140" r="11" fill="#0057a4"/>
+<text x="918" y="144.5" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+<text x="936" y="145" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#0f1318" text-anchor="start">Citations</text>
+<text x="908" y="168" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">KB or SQL proof</text>
+<text x="908" y="186" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">on every line</text>
+<rect x="906" y="220" width="140" height="22" rx="4" fill="#def6e3" stroke="#def6e3" stroke-width="1"/>
+<text x="976.0" y="235.5" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="11.5" font-weight="600" fill="#005523" text-anchor="middle">grounded_answer</text>
+<path d="M976,242 L976,258" fill="none" stroke="#b4b8bc" stroke-width="1.6"/>
+<path d="M272,258 L1120,258" fill="none" stroke="#b4b8bc" stroke-width="1.6"/>
+<path d="M1120,258 L1120,210" fill="none" stroke="#0057a4" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="282" y="276" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5d6166" text-anchor="start">Every route waits for a human decision. Nothing is sent autonomously.</text>
+<rect x="1074" y="116" width="174" height="92" rx="6" fill="#e4effd" stroke="#0057a4" stroke-width="1"/>
+<text x="1088" y="145" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#0f1318" text-anchor="start">Approval gate</text>
+<text x="1088" y="168" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">human approve, reject,</text>
+<text x="1088" y="186" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">or escalate; 0 sends</text>
+<text x="32" y="304" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#5d6166" text-anchor="start">READ-ONLY SQL LINEAGE LAB</text>
+<rect x="32" y="314" width="640" height="150" rx="6" fill="#f1f3f5" stroke="#b4b8bc" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="48" y="336" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">Sandbox: single SELECT/WITH, write denylist, 500 rows, 2000 ms, read-only connection</text>
+<rect x="48" y="352" width="192" height="96" rx="6" fill="#ffffff" stroke="#d6d9dd" stroke-width="1"/>
+<text x="62" y="381" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="12.5" font-weight="700" fill="#0f1318" text-anchor="start">upstream_raw_events</text>
+<text x="62" y="404" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">500 source rows</text>
+<text x="62" y="422" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">24 quarantined upstream</text>
+<path d="M240,400 L254,400" fill="none" stroke="#b4b8bc" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="256" y="352" width="192" height="96" rx="6" fill="#ffffff" stroke="#d6d9dd" stroke-width="1"/>
+<text x="270" y="381" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="12.5" font-weight="700" fill="#0f1318" text-anchor="start">etl_transformed_rows</text>
+<text x="270" y="404" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">485 ETL rows</text>
+<text x="270" y="422" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">15 planted ETL defects</text>
+<path d="M448,400 L462,400" fill="none" stroke="#b4b8bc" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="464" y="352" width="192" height="96" rx="6" fill="#ffffff" stroke="#d6d9dd" stroke-width="1"/>
+<text x="478" y="381" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="12.5" font-weight="700" fill="#0f1318" text-anchor="start">dashboard_metrics</text>
+<text x="478" y="404" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">128 weekly tiles</text>
+<text x="478" y="422" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">8 stale UI weeks</text>
+<path d="M672,400 L694,400" fill="none" stroke="#b4b8bc" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="696" y="352" width="200" height="96" rx="6" fill="#e4effd" stroke="#0057a4" stroke-width="1"/>
+<text x="710" y="381" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#0f1318" text-anchor="start">3-layer verdict</text>
+<text x="710" y="404" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">upstream, ETL, or UI</text>
+<text x="710" y="422" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">first failing layer wins</text>
+<path d="M896,400 L918,400" fill="none" stroke="#b4b8bc" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="920" y="314" width="328" height="150" rx="6" fill="#ffffff" stroke="#d6d9dd" stroke-width="1"/>
+<text x="934" y="342" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#0f1318" text-anchor="start">SHA-256 receipt chain</text>
+<rect x="934" y="356" width="92" height="46" rx="6" fill="#f1f3f5" stroke="#b4b8bc" stroke-width="1"/>
+<text x="980" y="375" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="11" font-weight="600" fill="#0f1318" text-anchor="middle">seq 12</text>
+<text x="980" y="392" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="10.5" font-weight="400" fill="#494d54" text-anchor="middle">a41f..9c</text>
+<path d="M1026,379 L1036,379" fill="none" stroke="#0057a4" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="1038" y="356" width="92" height="46" rx="6" fill="#f1f3f5" stroke="#b4b8bc" stroke-width="1"/>
+<text x="1084" y="375" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="11" font-weight="600" fill="#0f1318" text-anchor="middle">seq 13</text>
+<text x="1084" y="392" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="10.5" font-weight="400" fill="#494d54" text-anchor="middle">7d02..e1</text>
+<path d="M1130,379 L1140,379" fill="none" stroke="#0057a4" stroke-width="1.6" marker-end="url(#arrow)"/>
+<rect x="1142" y="356" width="92" height="46" rx="6" fill="#f1f3f5" stroke="#b4b8bc" stroke-width="1"/>
+<text x="1188" y="375" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="11" font-weight="600" fill="#0f1318" text-anchor="middle">seq 14</text>
+<text x="1188" y="392" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="10.5" font-weight="400" fill="#494d54" text-anchor="middle">c3b8..54</text>
+<text x="934" y="424" font-family="'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace" font-size="11" font-weight="400" fill="#494d54" text-anchor="start">receipt = sha256(prev | payload | created_at)</text>
+<text x="934" y="444" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#5d6166" text-anchor="start">GET /api/receipts/verify recomputes the chain</text>
+<path d="M1200,208 L1200,312" fill="none" stroke="#0057a4" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="32" y="488" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#5d6166" text-anchor="start">WEEKLY KNOWLEDGE FACTORY LOOP</text>
+<rect x="960" y="498" width="288" height="96" rx="6" fill="#ffffff" stroke="#d6d9dd" stroke-width="1"/>
+<text x="974" y="527" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#0f1318" text-anchor="start">Weekly Knowledge Factory</text>
+<text x="974" y="550" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">zero-edit rate, reopens, coverage</text>
+<text x="974" y="568" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">promote defect to KB rule + eval</text>
+<rect x="656" y="498" width="284" height="96" rx="6" fill="#ffffff" stroke="#d6d9dd" stroke-width="1"/>
+<text x="670" y="527" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#0f1318" text-anchor="start">SKILL.md linter</text>
+<text x="670" y="550" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">named owner, semver, verified</text>
+<text x="670" y="568" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">within 90 days, 0 injection, 0 secrets</text>
+<rect x="344" y="498" width="292" height="96" rx="6" fill="#ffffff" stroke="#d6d9dd" stroke-width="1"/>
+<text x="358" y="527" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#0f1318" text-anchor="start">56-case golden eval gate</text>
+<text x="358" y="550" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">route and SQL layer &gt;= 0.95, leak 0.00</text>
+<text x="358" y="568" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">Brier Skill Score, Wilson 95% CI</text>
+<rect x="32" y="498" width="292" height="96" rx="6" fill="#e4effd" stroke="#0057a4" stroke-width="1"/>
+<text x="46" y="527" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="14" font-weight="650" fill="#0f1318" text-anchor="start">KB articles + token vectors</text>
+<text x="46" y="550" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">28 articles, 64 dim pgvector</text>
+<text x="46" y="568" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#494d54" text-anchor="start">read by step 4 retrieval</text>
+<path d="M1104,464 L1104,496" fill="none" stroke="#0057a4" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M960,546 L942,546" fill="none" stroke="#b4b8bc" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M656,546 L638,546" fill="none" stroke="#b4b8bc" stroke-width="1.6" marker-end="url(#arrow)"/>
+<path d="M344,546 L326,546" fill="none" stroke="#b4b8bc" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1248" y="612" font-family="'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#5d6166" text-anchor="end">Generated offline by scripts/generate_svg_diagram.py from tokens.json. No external fonts or scripts.</text>
 </svg>

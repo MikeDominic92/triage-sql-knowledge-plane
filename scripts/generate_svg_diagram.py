@@ -16,8 +16,8 @@ from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "architecture.svg"
 W, H = 1280, 620
-SANS = "Inter, 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif"
-MONO = "'JetBrains Mono', Consolas, ui-monospace, Menlo, monospace"
+SANS = "'Geist Variable', Geist, system-ui, -apple-system, Helvetica, Arial, sans-serif"
+MONO = "'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Menlo, monospace"
 
 
 def oklch_to_hex(l: float, c: float, h: float) -> str:
@@ -48,6 +48,8 @@ def load_palette() -> dict[str, str]:
     def walk(node: dict, prefix: str) -> None:
         for key, val in node.items():
             if isinstance(val, dict) and "$value" in val:
+                if not isinstance(val["$value"], dict):
+                    continue  # alias such as {color.light.surface.canvas}
                 comp = val["$value"].get("components")
                 if comp and val["$value"].get("colorSpace") == "oklch":
                     pal[f"{prefix}{key}"] = oklch_to_hex(*comp)
@@ -65,8 +67,8 @@ def c(name: str, fallback: str) -> str:
     return P.get(name, fallback)
 
 
-CANVAS = c("surface.canvas", "#f8f6f1")
-CARD = c("surface.card", "#fefdfb")
+CANVAS = c("surface.canvas", "#f9fafb")
+CARD = c("surface.pane", "#ffffff")
 INSET = c("surface.inset", "#eef1f5")
 INK = c("ink.primary", "#151a22")
 INK2 = c("ink.secondary", "#47505c")
@@ -89,7 +91,7 @@ def text(x: float, y: float, s: str, size: int = 13, weight: int = 400, fill: st
     )
 
 
-def rect(x: float, y: float, w: float, h: float, fill: str = CARD, stroke: str = BORDER, rx: int = 10, dash: str | None = None, sw: float = 1) -> None:
+def rect(x: float, y: float, w: float, h: float, fill: str = CARD, stroke: str = BORDER, rx: int = 6, dash: str | None = None, sw: float = 1) -> None:
     d = f' stroke-dasharray="{dash}"' if dash else ""
     parts.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{fill}" stroke="{stroke}" stroke-width="{sw}"{d}/>')
 
@@ -110,7 +112,7 @@ def box(x: float, y: float, w: float, h: float, title: str, lines: list[str], nu
 
 
 def chip(x: float, y: float, w: float, label: str, fg: str, bg: str) -> None:
-    rect(x, y, w, 22, fill=bg, stroke=bg, rx=11)
+    rect(x, y, w, 22, fill=bg, stroke=bg, rx=4)
     text(x + w / 2, y + 15.5, label, size=11.5, weight=600, fill=fg, family=MONO, anchor="middle")
 
 
@@ -184,7 +186,7 @@ def build() -> str:
     text(934, 342, "SHA-256 receipt chain", size=14, weight=650)
     for i in range(3):
         bx = 934 + i * 104
-        rect(bx, 356, 92, 46, fill=INSET, stroke=STRONG, rx=8)
+        rect(bx, 356, 92, 46, fill=INSET, stroke=STRONG, rx=6)
         text(bx + 46, 375, f"seq {12 + i}", size=11, weight=600, fill=INK, family=MONO, anchor="middle")
         text(bx + 46, 392, ["a41f..9c", "7d02..e1", "c3b8..54"][i], size=10.5, fill=INK2, family=MONO, anchor="middle")
         if i < 2:

@@ -139,7 +139,7 @@ export function LineChart({ data, title, desc, format = (v) => String(v), max: f
           ))}
           {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={M.top} y2={M.top + innerH} stroke="var(--border-strong)" strokeWidth={1} />}
           {data.map((d, i) => (
-            <circle key={d.label} cx={x(i)} cy={y(d.value)} r={i === last || i === hover ? 4.5 : 3} fill="var(--chart-series)" stroke="var(--surface-card)" strokeWidth={2} />
+            <circle key={d.label} cx={x(i)} cy={y(d.value)} r={i === last || i === hover ? 4.5 : 3} fill="var(--chart-series)" stroke="var(--surface-pane)" strokeWidth={2} />
           ))}
           {data[last] && (
             <text x={x(last)} y={y(data[last].value)-12} textAnchor="end" fontSize={11} fontWeight={600} fill="var(--ink-secondary)" className="num">{format(data[last].value)}</text>

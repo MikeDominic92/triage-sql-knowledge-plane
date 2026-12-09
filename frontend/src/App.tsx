@@ -1,12 +1,11 @@
-import { Tabs } from "@base-ui/react/tabs";
-import { BookOpenCheck, Database, LineChart, ListChecks, Network } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { EvalDrawer } from "./components/EvalDrawer";
-import { TopChrome } from "./components/TopChrome";
 import { TourDrawer } from "./components/TourDrawer";
 import { Loading } from "./components/ui";
+import { NAV, WorkspaceRail } from "./components/WorkspaceRail";
 import { createApi, type Api } from "./lib/api";
 import { AppContext, VIEW_IDS, type AppCtx, type ViewId } from "./lib/context";
+import { isTypingTarget, overlayOpen } from "./lib/keys";
 import { DEFAULT_PROFILE, PROFILES } from "./lib/mockData";
 import { applyTheme, hasStoredTheme, readTheme, type Theme } from "./lib/theme";
 import type { Profile, ProfileId } from "./lib/types";
@@ -16,13 +15,13 @@ import { OpsView } from "./views/OpsView";
 import { SqlLabView } from "./views/SqlLabView";
 import { TriageView } from "./views/TriageView";
 
-const TABS: Array<{ id: ViewId; label: string; short: string; icon: React.ReactNode }> = [
-  { id: "triage", label: "Triage Queue", short: "Triage", icon: <ListChecks aria-hidden /> },
-  { id: "sql", label: "SQL Root-Cause Lab", short: "SQL Lab", icon: <Database aria-hidden /> },
-  { id: "ops", label: "Weekly AI Ops Review", short: "AI Ops", icon: <LineChart aria-hidden /> },
-  { id: "knowledge", label: "Knowledge Factory", short: "Knowledge", icon: <BookOpenCheck aria-hidden /> },
-  { id: "architecture", label: "Architecture and Proof", short: "Architecture", icon: <Network aria-hidden /> },
-];
+const VIEWS: Record<ViewId, () => React.ReactNode> = {
+  triage: () => <TriageView />,
+  sql: () => <SqlLabView />,
+  ops: () => <OpsView />,
+  knowledge: () => <KnowledgeView />,
+  architecture: () => <ArchitectureView />,
+};
 
 const isProfileId = (v: string | null, list: Profile[]): v is ProfileId => !!v && list.some((p) => p.id === v);
 const isView = (v: string | null): v is ViewId => !!v && (VIEW_IDS as string[]).includes(v);
@@ -50,6 +49,7 @@ export default function App() {
   const [view, setViewState] = useState<ViewId>(isView(initial.view) ? initial.view : initial.capture ? "architecture" : "triage");
   const [theme, setTheme] = useState<Theme>(readTheme);
   const [dataVersion, setDataVersion] = useState(0);
+  const [labOpen, setLabOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [evalOpen, setEvalOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
@@ -89,6 +89,17 @@ export default function App() {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
+  // "?" opens Lab & Evals from anywhere outside a text field.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "?" || e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target) || overlayOpen()) return;
+      e.preventDefault();
+      setLabOpen(true);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   useEffect(() => {
     if (!initial.capture) writeUrl(profile, view);
   }, [profile, view, initial.capture]);
@@ -117,7 +128,7 @@ export default function App() {
 
   if (!ctx) {
     return (
-      <div className="page">
+      <div className="main">
         <Loading label="Connecting to ResolveGraph" />
       </div>
     );
@@ -139,7 +150,8 @@ export default function App() {
     try {
       const r = await ctx.api.reset();
       setDataVersion((v) => v + 1);
-      announce(`Demo data reset to seed ${r.seed}: ${r.ticket_count} tickets, receipt chain cleared.`);
+      setLabOpen(false);
+      announce(`Workspace reset to seed ${r.seed}: ${r.ticket_count} tickets, receipt chain cleared.`);
     } catch (e) {
       announce(`Reset failed: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
@@ -148,61 +160,49 @@ export default function App() {
   }
 
   const meta = ctx.profileMeta;
+  const viewLabel = NAV.find((n) => n.id === view)?.label ?? view;
 
   return (
     <AppContext.Provider value={ctx}>
-      <a href="#workspace" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-md focus:bg-card focus:p-3">
+      <a href="#workspace" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70] focus:rounded-md focus:bg-pane focus:p-3">
         Skip to workspace
       </a>
-      <TopChrome
-        theme={theme}
-        onTheme={() => {
-          const t: Theme = theme === "dark" ? "light" : "dark";
-          applyTheme(t);
-          setTheme(t);
-        }}
-        onTour={() => setTourOpen(true)}
-        onEvals={() => setEvalOpen(true)}
-        onReset={reset}
-        resetting={resetting}
-      />
+      <div className="shell">
+        <WorkspaceRail
+          theme={theme}
+          onTheme={() => {
+            const t: Theme = theme === "dark" ? "light" : "dark";
+            applyTheme(t);
+            setTheme(t);
+          }}
+          lab={{
+            open: labOpen,
+            onOpenChange: setLabOpen,
+            onTour: () => setTourOpen(true),
+            onEvals: () => setEvalOpen(true),
+            onReset: reset,
+            resetting,
+          }}
+        />
 
-      <main id="workspace" className="page pb-16 pt-5">
-        <div className="mb-4 grid gap-1">
-          <p className="text-sm font-semibold text-ink-2" data-testid="profile-archetype">{meta?.company_archetype}</p>
-          <h1 className="text-xl font-semibold md:text-2xl" data-testid="profile-title">{meta?.label ?? profile}</h1>
-          <p className="prose-read text-ink-2" data-testid="profile-tagline">{meta?.tagline}</p>
-        </div>
+        <main id="workspace" className="main" tabIndex={-1}>
+          <header className="page-head">
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-semibold tracking-tight lg:text-xl" data-testid="profile-title">{meta?.label ?? profile}</h1>
+              <p className="mt-0.5 truncate text-sm text-ink-2" title={meta?.tagline} data-testid="profile-tagline">{meta?.tagline}</p>
+            </div>
+          </header>
 
-        <Tabs.Root value={view} onValueChange={(v) => setView(v as ViewId)}>
-          <Tabs.List className="tab-list" aria-label="Workspace views">
-            {TABS.map((t) => (
-              <Tabs.Tab key={t.id} value={t.id} className="tab" data-testid={`tab-${t.id}`}>
-                {t.icon}
-                <span className="hidden md:inline">{t.label}</span>
-                <span className="md:hidden">{t.short}</span>
-              </Tabs.Tab>
-            ))}
-            <Tabs.Indicator className="tab-indicator" />
-          </Tabs.List>
-          <div className="pt-4">
-            <Tabs.Panel value="triage" data-testid="panel-triage"><TriageView /></Tabs.Panel>
-            <Tabs.Panel value="sql" data-testid="panel-sql"><SqlLabView /></Tabs.Panel>
-            <Tabs.Panel value="ops" data-testid="panel-ops"><OpsView /></Tabs.Panel>
-            <Tabs.Panel value="knowledge" data-testid="panel-knowledge"><KnowledgeView /></Tabs.Panel>
-            <Tabs.Panel value="architecture" data-testid="panel-architecture"><ArchitectureView /></Tabs.Panel>
-          </div>
-        </Tabs.Root>
-      </main>
-
-      <footer className="page pb-10 text-xs text-ink-3">
-        Synthetic data only, seed <span className="num">20261207</span>. RFC 2606 domains. No autonomous sends.
-      </footer>
+          <section aria-label={viewLabel} data-testid={`panel-${view}`} key={view}>
+            {VIEWS[view]()}
+          </section>
+        </main>
+      </div>
 
       <div className="sr-only" role="status" aria-live="polite" data-testid="live-region">{message}</div>
       {message && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[45] flex justify-center px-3" aria-hidden>
-          <div className="card max-w-full px-4 py-2.5 text-sm font-medium">{message}</div>
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[45] flex justify-center px-3 lg:justify-end lg:px-6" aria-hidden>
+          <div className="toast">{message}</div>
         </div>
       )}
 
