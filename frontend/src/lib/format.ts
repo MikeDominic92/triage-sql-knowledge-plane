@@ -1,27 +1,18 @@
-import type { CheckStatus, Layer, Route } from "./types";
+import type { Layer, Route } from "./types";
 
 export const ROUTE_LABEL: Record<Route, string> = {
-  grounded_answer: "Answered from guide",
+  grounded_answer: "Answered from a guide",
   escalate: "Sent to a person",
   clarify: "Needs more detail",
   never_answer: "Blocked for safety",
 };
 
-export const ROUTE_TONE: Record<Route, "pass" | "warn" | "block" | "info"> = {
-  grounded_answer: "pass",
-  escalate: "warn",
-  clarify: "info",
-  never_answer: "block",
-};
-
 export const LAYER_LABEL: Record<Layer, string> = {
-  upstream_data: "Upstream Data",
-  etl_mapping: "ETL Mapping",
-  ui_output: "UI Output",
-  none: "No data layer",
+  upstream_data: "upstream_data",
+  etl_mapping: "etl_mapping",
+  ui_output: "ui_output",
+  none: "no data layer",
 };
-
-export const CHECK_TONE: Record<CheckStatus, "pass" | "warn" | "block"> = { pass: "pass", warn: "warn", block: "block" };
 
 export const pct = (v: number, digits = 0) => `${(v * 100).toFixed(digits)}%`;
 export const fixed = (v: number, digits = 2) => v.toFixed(digits);
@@ -36,4 +27,14 @@ export function timeShort(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return `${d.toISOString().slice(0, 10)} ${d.toISOString().slice(11, 19)} UTC`;
+}
+
+/** Desk clock pinned to the synthetic seed day so SLA ages never drift. */
+export const DESK_NOW = Date.parse("2026-12-07T12:00:00Z");
+const SLA_HOURS: Record<string, number> = { urgent: 4, high: 24, normal: 72, low: 120 };
+
+export function slaAge(createdIso: string, priority: string): { label: string; breached: boolean } {
+  const h = Math.max(0, Math.floor((DESK_NOW - Date.parse(createdIso)) / 3_600_000));
+  const label = h >= 24 ? `${Math.floor(h / 24)}d ${String(h % 24).padStart(2, "0")}h` : `${h}h`;
+  return { label, breached: h > (SLA_HOURS[priority] ?? 72) };
 }

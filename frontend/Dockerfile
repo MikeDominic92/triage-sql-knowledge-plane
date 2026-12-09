@@ -8,10 +8,14 @@ ENV CI=true
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 COPY tsconfig.json vite.config.ts index.html ./
+COPY public ./public
 COPY src ./src
-# VITE_STATIC_DEMO=true bakes in the in-browser engine for backend free previews.
-ARG VITE_STATIC_DEMO=false
-ENV VITE_STATIC_DEMO=${VITE_STATIC_DEMO}
+# claims.json lives at the repo root; src/lib/claims.ts imports ../../../claims.json,
+# which resolves to /claims.json from WORKDIR /app. Compose passes the repo as "repo".
+COPY --from=repo claims.json /claims.json
+# This image talks to FastAPI; the Netlify build uses VITE_APP_MODE=browser.
+ARG VITE_APP_MODE=fullstack
+ENV VITE_APP_MODE=${VITE_APP_MODE}
 RUN npm run build
 
 FROM nginx:1.29-alpine AS runtime

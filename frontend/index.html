@@ -2,29 +2,16 @@
 <html lang="en" data-theme="light">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="ResolveGraph: deterministic AI triage, read-only SQL root cause, human approval receipts, and a weekly knowledge factory in one evidence workspace." />
-    <meta name="robots" content="noindex" />
-    <title>ResolveGraph | Triage, SQL and Knowledge Control Plane</title>
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23234a8a'/%3E%3Cpath d='M9 22V10h7a4 4 0 0 1 0 8h-7m7 0 5 4' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-    <script>
-      (function () {
-        try {
-          var stored = localStorage.getItem("rg-theme");
-          var theme = stored === "light" || stored === "dark"
-            ? stored
-            : (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-          document.documentElement.dataset.theme = theme;
-        } catch (e) {
-          document.documentElement.dataset.theme = "light";
-        }
-      })();
-    </script>
+    <meta name="description" content="ResolveGraph: support triage and SQL root cause analysis that runs in your browser on SQLite WASM, with human approval receipts and a SKILL.md linter." />
+    <title>ResolveGraph · SQL root cause and support triage ledger</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%239A2617'/%3E%3Cpath d='M10 23V9h7a4 4 0 0 1 0 8h-7m7 0 5 6' fill='none' stroke='%23fff' stroke-width='2.5'/%3E%3C/svg%3E" />
+    <script src="/boot.js"></script>
   </head>
   <body>
     <div id="root"></div>
-    <noscript>ResolveGraph needs JavaScript enabled to run the interactive workspace.</noscript>
+    <noscript>ResolveGraph runs its SQLite engine in the browser and needs JavaScript enabled.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

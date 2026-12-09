@@ -1,169 +1,51 @@
-@layer tokens, base, materials, components, layouts, responsive, a11y;
+/* ResolveGraph · Editorial Broadsheet tokens. Mirrors tokens.json.
+   Every text pair below is WCAG 2.2 AA verified (4.5:1 or better). */
 
-/*
-  ResolveGraph semantic tokens. Mirrors tokens.json (W3C DTCG 2025.10) 1:1.
-  Precision split pane workbench: cool zinc light, graphite obsidian dark,
-  deep cobalt accent, 1px hairlines, 4 / 6 / 8px geometry.
-  Optical glass is chrome only (top bar, popovers, drawer heads, active
-  segment); reading surfaces stay matte.
-*/
-@layer tokens {
-  :root,
-  [data-theme="light"] {
-    color-scheme: light;
-    --surface-canvas: oklch(0.985 0.002 255);
-    --surface-pane: oklch(1 0 0);
-    --surface-inset: oklch(0.962 0.004 255);
-    --surface-rail: var(--surface-canvas);
-
-    --ink-primary: oklch(0.185 0.012 255);
-    --ink-secondary: oklch(0.42 0.012 255);
-    --ink-muted: oklch(0.49 0.01 255);
-    --ink-on-accent: oklch(0.995 0.002 255);
-
-    --border-subtle: oklch(0.885 0.006 255);
-    --border-strong: oklch(0.78 0.008 255);
-    --border-rim: oklch(1 0 0 / 0);
-
-    --accent-primary: oklch(0.455 0.145 252);
-    --accent-primary-hover: oklch(0.395 0.15 252);
-    --accent-primary-soft: oklch(0.948 0.022 252);
-    --accent-focus-ring: oklch(0.5 0.16 252);
-
-    --status-pass-fg: oklch(0.39 0.115 152);
-    --status-pass-bg: oklch(0.95 0.035 152);
-    --status-warn-fg: oklch(0.44 0.12 72);
-    --status-warn-bg: oklch(0.958 0.045 82);
-    --status-block-fg: oklch(0.47 0.165 24);
-    --status-block-bg: oklch(0.952 0.03 24);
-
-    --shadow-pane: none;
-    /* Elevation ladder and optical glass (chrome only, never behind reading copy). */
-    --surface-card: var(--surface-pane);
-    --surface-popover: var(--surface-pane);
-    --surface-chrome-solid: oklch(0.985 0.002 255);
-    --glass-tint: oklch(0.982 0.006 252 / 0.82);
-    --glass-rim-hi: oklch(1 0 0 / 0.78);
-    --glass-rim-lo: oklch(0.455 0.06 252 / 0.12);
-    --glass-sheen: oklch(1 0 0 / 0.24);
-    --glass-shadow: 0 1px 2px -1px oklch(0.35 0.07 252 / 0.08), 0 8px 24px -10px oklch(0.35 0.07 252 / 0.16);
-    --glass-blur: blur(16px) saturate(175%);
-    --ambient-wash: oklch(0.455 0.145 252 / 0.05);
-    --ring-subtle: oklch(0.3 0.04 252 / 0.12);
-    --shadow-tint-sm: oklch(0.35 0.07 252 / 0.07);
-    --shadow-tint-md: oklch(0.35 0.07 252 / 0.08);
-    --specular-top: oklch(1 0 0 / 0.9);
-    --press-rim: oklch(1 0 0 / 0.24);
-    --shadow-pop: 0 0 0 1px var(--border-subtle), 0 12px 32px oklch(0.185 0.012 255 / 0.12), 0 2px 6px oklch(0.185 0.012 255 / 0.06);
-
-    --font-sans: "Geist Variable", "Geist", system-ui, sans-serif;
-    --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
-    --radius-sm: 4px;
-    --radius-md: 6px;
-    --radius-lg: 8px;
-    --radius-dot: 9999px;
-    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-    --dur-press: 90ms;
-    --dur-fast: 140ms;
-    --dur-base: 180ms;
-    --touch-min: 44px;
-    --control-dense: 32px;
-    --rail-w: 220px;
-  }
-
-  [data-theme="dark"] {
-    color-scheme: dark;
-    --surface-canvas: oklch(0.138 0.008 260);
-    --surface-pane: oklch(0.175 0.009 260);
-    --surface-inset: oklch(0.115 0.008 260);
-    --surface-rail: var(--surface-canvas);
-
-    --ink-primary: oklch(0.955 0.005 255);
-    --ink-secondary: oklch(0.785 0.008 255);
-    --ink-muted: oklch(0.695 0.008 255);
-    --ink-on-accent: oklch(0.995 0.002 255);
-
-    --border-subtle: oklch(0.265 0.009 260);
-    --border-strong: oklch(0.385 0.01 260);
-    --border-rim: oklch(1 0 0 / 0.08);
-
-    --accent-primary: oklch(0.585 0.145 252);
-    --accent-primary-hover: oklch(0.64 0.14 252);
-    --accent-primary-soft: oklch(0.255 0.05 255);
-    --accent-focus-ring: oklch(0.74 0.13 252);
-
-    --status-pass-fg: oklch(0.8 0.13 152);
-    --status-pass-bg: oklch(0.25 0.05 152);
-    --status-warn-fg: oklch(0.84 0.13 82);
-    --status-warn-bg: oklch(0.27 0.05 76);
-    --status-block-fg: oklch(0.79 0.14 24);
-    --status-block-bg: oklch(0.26 0.06 24);
-
-    --shadow-pane: inset 0 1px 0 var(--border-rim);
-    /* OKLCH lightness ladder: canvas, card (+3%), popover (+6%). */
-    --surface-card: var(--surface-pane);
-    --surface-popover: color-mix(in oklch, var(--surface-canvas), oklch(1 0 0) 7%);
-    --surface-chrome-solid: oklch(0.175 0.009 260);
-    --glass-tint: oklch(0.178 0.012 258 / 0.78);
-    --glass-rim-hi: oklch(1 0 0 / 0.1);
-    --glass-rim-lo: oklch(0 0 0 / 0.32);
-    --glass-sheen: oklch(1 0 0 / 0.06);
-    --glass-shadow: 0 0 0 1px oklch(1 0 0 / 0.06), 0 12px 32px -12px oklch(0.05 0.02 258 / 0.6);
-    --glass-blur: blur(16px) saturate(175%);
-    --ambient-wash: oklch(0.585 0.145 252 / 0.06);
-    --ring-subtle: oklch(1 0 0 / 0.08);
-    --shadow-tint-sm: oklch(0 0 0 / 0);
-    --shadow-tint-md: oklch(0 0 0 / 0);
-    --specular-top: oklch(1 0 0 / 0.08);
-    --press-rim: oklch(1 0 0 / 0.18);
-    --shadow-pop: 0 0 0 1px var(--border-strong), inset 0 1px 0 var(--border-rim), 0 16px 40px oklch(0.05 0.01 260 / 0.55);
-  }
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F7F5F0;           /* warm newsprint */
+  --sheet: #FFFFFF;        /* reading column only */
+  --ink: #1A1918;          /* 16.11:1 on --bg */
+  --muted: #57534E;        /* 7.00:1 on --bg */
+  --rule: #DEDAD2;
+  --rule-strong: #C2BCB2;
+  --accent: #9A2617;       /* oxblood: breached SLA and the edition CTA */
+  --on-accent: #FFFFFF;
+  --ok: #1F5C3A;
+  --series-raw: #78716C;   /* context series in charts, always dashed */
+  --scrim: rgb(26 25 24 / 0.32);
+  --glass-tint: color-mix(in oklch, var(--sheet) 82%, transparent);
+  --glass-rim: inset 0 1px 0 oklch(1 0 0 / 0.7);
+  --surface-solid: var(--sheet);
 }
 
-@layer materials {
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
-  }
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #131210;           /* archival ink */
+  --sheet: #1B1917;
+  --ink: #F0EDE8;          /* 16.03:1 on --bg */
+  --muted: #ABA59D;        /* 7.67:1 on --bg */
+  --rule: #2F2B27;
+  --rule-strong: #46403A;
+  --accent: #F28478;
+  --on-accent: #131210;
+  --ok: #6AD396;
+  --series-raw: #77706A;
+  --scrim: rgb(0 0 0 / 0.5);
+  --glass-tint: color-mix(in oklch, var(--sheet) 76%, transparent);
+  --glass-rim: inset 0 1px 0 oklch(1 0 0 / 0.08);
+  --surface-solid: var(--sheet);
 }
 
-@layer a11y {
-  /* Glass chrome turns solid when transparency or contrast preferences ask for it. */
-  @media (prefers-reduced-transparency: reduce) {
-    :root, [data-theme="light"], [data-theme="dark"] {
-      --glass-tint: var(--surface-chrome-solid);
-      --glass-sheen: oklch(1 0 0 / 0);
-      --ambient-wash: oklch(1 0 0 / 0);
-    }
-    .glass, .rail, .pop, .select-popup, .drawer-head, .toast, .sql-head {
-      -webkit-backdrop-filter: none !important;
-      backdrop-filter: none !important;
-      background-image: none !important;
-    }
-  }
-  @media (prefers-contrast: more) {
-    :root, [data-theme="light"], [data-theme="dark"] {
-      --glass-tint: var(--surface-chrome-solid);
-      --glass-sheen: oklch(1 0 0 / 0);
-      --ring-subtle: var(--border-strong);
-    }
-    .glass, .rail, .pop, .select-popup, .drawer-head, .toast, .sql-head {
-      -webkit-backdrop-filter: none !important;
-      backdrop-filter: none !important;
-      background-image: none !important;
-    }
-  }
-
-  :focus-visible {
-    outline: 2px solid var(--accent-focus-ring);
-    outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
-  }
+:root {
+  --f-display: "Newsreader Variable", Georgia, "Times New Roman", serif;
+  --f-body: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
+  --f-ui: "Libre Franklin Variable", "Franklin Gothic Medium", Arial, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --t: 150ms;
+  --gutter: clamp(16px, 4vw, 48px);
+  --radius: 2px;
+  --drawer-h: min(62vh, 640px);
 }

@@ -1,6 +1,6 @@
 import type { CheckStatus, Layer, Profile, ProfileId, Route } from "./types";
 
-// Deterministic synthetic content for the static preview engine.
+// Deterministic synthetic content for the in-browser engine.
 // Every address uses RFC 2606 reserved domains and every company detail is
 // invented for the demo (seed 20261207).
 
@@ -32,7 +32,7 @@ export const PROFILES: Profile[] = [
     id: "linear-async-support",
     company_archetype: "Async developer product support",
     label: "Async Developer Product Support",
-    tagline: "Diagnose relational constraint and webhook retry failures, then turn repeat Tier 1 answers into runbooks.",
+    tagline: "Diagnose relational constraint and webhook retry failures, then turn repeat frontline answers into runbooks.",
     sample_queries: ["Orphan foreign key rows", "Webhook retry lag", "Runbook promotion"],
   },
 ];

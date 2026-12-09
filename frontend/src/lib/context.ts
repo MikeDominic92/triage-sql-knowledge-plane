@@ -1,34 +1,39 @@
-import { createContext, useContext, useEffect, useRef } from "react";
-import type { Api } from "./api";
-import type { Profile, ProfileId } from "./types";
+import { createContext, useContext } from "react";
+import type { Api, AppMode } from "./api";
+import type { EngineInfo } from "./sqliteProtocol";
+import type { ChapterId, ProfileId } from "./types";
 
-export type ViewId = "triage" | "sql" | "ops" | "knowledge" | "architecture";
-export const VIEW_IDS: ViewId[] = ["triage", "sql", "ops", "knowledge", "architecture"];
+export const CHAPTERS: Array<{ id: ChapterId; label: string; dek: string }> = [
+  { id: "triage", label: "Triage Ledger", dek: "Tickets routed through five checks, held for a human decision, sealed with a receipt." },
+  { id: "sql", label: "SQL RCA Notebook", dek: "Five planted defects, each proven with live SQL in this browser." },
+  { id: "ops", label: "AI Failure Triage & Ops", dek: "Automation that counts only verified resolutions, and a ledger of why answers failed." },
+  { id: "knowledge", label: "Skills & KB Factory", dek: "SKILL.md specs linted on every keystroke and guides promoted from solved problems." },
+  { id: "architecture", label: "Architecture & Proof", dek: "How the pipeline is built and the numbers it is held to." },
+];
+export const CHAPTER_IDS = CHAPTERS.map((c) => c.id);
 
-/** The one click showcase each preset runs from the At a glance strip. */
-export type DemoKind = "sql" | "lint" | "blocked" | "answer";
-
-export interface DemoRequest {
-  kind: DemoKind;
+export interface SqlRequest {
+  sql: string;
+  label?: string;
   nonce: number;
 }
 
 export interface AppCtx {
   api: Api;
+  mode: AppMode;
   profile: ProfileId;
-  profileMeta: Profile | undefined;
-  profiles: Profile[];
-  setProfile: (p: ProfileId) => void;
-  view: ViewId;
-  setView: (v: ViewId) => void;
-  /** Increments on Reset Demo Data and on any receipt minted, so views refetch. */
+  chapter: ChapterId;
+  setChapter: (c: ChapterId) => void;
+  engine: EngineInfo | null;
+  engineError: string | null;
   dataVersion: number;
   bump: () => void;
-  announce: (msg: string) => void;
-  /** Pending showcase run, consumed by the view that owns it. */
-  demo: DemoRequest | null;
-  startDemo: (kind: DemoKind) => void;
-  finishDemo: (nonce: number, takeaway: string) => void;
+  /** Announce to the polite live region; `quiet` skips the visual toast (inline UI already shows it). */
+  announce: (msg: string, opts?: { quiet?: boolean }) => void;
+  openSql: (sql?: string, label?: string) => void;
+  openTestTicket: () => void;
+  selection: Record<string, string | null>;
+  select: (scope: string, id: string | null) => void;
 }
 
 export const AppContext = createContext<AppCtx | null>(null);
@@ -37,21 +42,4 @@ export function useApp(): AppCtx {
   const ctx = useContext(AppContext);
   if (!ctx) throw new Error("useApp must be used inside AppContext");
   return ctx;
-}
-
-/**
- * Run a pending showcase once its view has the data it needs. The runner
- * returns the plain English takeaway shown in the At a glance strip.
- */
-export function useDemo(kind: DemoKind, ready: boolean, runner: () => Promise<string> | string) {
-  const { demo, finishDemo } = useApp();
-  const handled = useRef<number | null>(null);
-  const run = useRef(runner);
-  run.current = runner;
-  useEffect(() => {
-    if (!demo || demo.kind !== kind || !ready || handled.current === demo.nonce) return;
-    handled.current = demo.nonce;
-    const nonce = demo.nonce;
-    void Promise.resolve(run.current()).then((text) => finishDemo(nonce, text));
-  }, [demo, kind, ready, finishDemo]);
 }

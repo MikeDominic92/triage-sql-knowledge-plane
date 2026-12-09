@@ -9,7 +9,7 @@
   "org_name": "Harvest Ops Grocery Cooperative",
   "requester_domain": "harvest-ops.example",
   "support_team": "Supply Chain Support Engineering",
-  "escalation_team": "Tier 2 Data Platform On-Call",
+  "escalation_team": "Data Platform On-Call",
   "default_view": "sql",
   "sample_queries": [
     "Store ST-1103 shows bananas mapped to two SKUs since the Tuesday item master load",
@@ -91,7 +91,7 @@
       "temperature excursion",
       "spoiled shipment claim"
     ],
-    "notes": "Food safety and recall language always routes to the Tier 2 on-call owner."
+    "notes": "Food safety and recall language always routes to the specialist on-call owner."
   },
   "sql_presets": [
     {
@@ -155,7 +155,7 @@
       "owner": "Mara Ellison",
       "version": "1.8.1",
       "last_verified_at": "2026-11-20",
-      "content_md": "## Symptoms\nThe forecast lists a shipment for a store that has no matching upstream shipment event.\nBuyers notice phantom deliveries or order recommendations that are too low because the forecast thinks stock already arrived.\n\n## Resolution\nRun the orphan rows check, which joins forecast ETL rows back to upstream shipment events with a LEFT JOIN.\nAny ETL row without a parent shipment event was created by the ETL mapping step and should be deleted by the data platform team.\nIf the distributor confirms the shipment was never sent, the row is an orphan created by the ETL mapping step.\nShare the orphan ETL row ids and store codes with Tier 2 so they can trace the mapping job run.\nOrphan shipments are never caused by the store itself, so do not ask the store to recount inventory.",
+      "content_md": "## Symptoms\nThe forecast lists a shipment for a store that has no matching upstream shipment event.\nBuyers notice phantom deliveries or order recommendations that are too low because the forecast thinks stock already arrived.\n\n## Resolution\nRun the orphan rows check, which joins forecast ETL rows back to upstream shipment events with a LEFT JOIN.\nAny ETL row without a parent shipment event was created by the ETL mapping step and should be deleted by the data platform team.\nIf the distributor confirms the shipment was never sent, the row is an orphan created by the ETL mapping step.\nShare the orphan ETL row ids and store codes with specialist on-call so they can trace the mapping job run.\nOrphan shipments are never caused by the store itself, so do not ask the store to recount inventory.",
       "citation_key": "KB-AF-02"
     },
     {
@@ -175,7 +175,7 @@
       "owner": "Theo Brandt",
       "version": "1.4.0",
       "last_verified_at": "2026-11-12",
-      "content_md": "## Symptoms\nForecast quantities drift away from the shipped quantity after late ETL loads, and the drift grows over the week.\nThe affected rows have a transform timestamp several days after the shipment event.\n\n## Resolution\nRun the lag drift check, which compares the normalized quantity with the source quantity and shows the previous value with LAG.\nA nonzero drift on a late load means the unit of measure conversion ran against a stale pack size.\nAsk the data platform team to rerun the conversion for the listed ETL row ids once the pack size table is current.\nLag drift is an ETL mapping defect and does not require any change from the distributor feed.",
+      "content_md": "## Symptoms\nForecast quantities drift away from the shipped quantity after late ETL loads, and the drift grows over the week.\nThe affected rows have a processing timestamp several days after the shipment event.\n\n## Resolution\nRun the lag drift check, which compares the normalized quantity with the source quantity and shows the previous value with LAG.\nA nonzero drift on a late load means the unit of measure conversion ran against a stale pack size.\nAsk the data platform team to rerun the conversion for the listed ETL row ids once the pack size table is current.\nLag drift is an ETL mapping defect and does not require any change from the distributor feed.",
       "citation_key": "KB-AF-04"
     },
     {
@@ -442,7 +442,7 @@
       "owner": "Mara Ellison",
       "version": "1.4.0",
       "last_verified": "2026-11-28",
-      "content_md": "---\nname: sql-root-cause-triage\nowner: Mara Ellison\nversion: 1.4.0\nlast_verified: 2026-11-28\n---\n# SQL root cause triage\n\n## When to use\nUse when a store reports an inventory mismatch between the shipment manifest, the forecast, and the replenishment dashboard.\n\n## Steps\n1. Run the 3-step reconciliation preset scoped to the store code.\n2. Read the first failing layer and attach the failing row counts to the ticket.\n3. Route upstream defects to the feed owner, ETL defects to Tier 2, and UI defects to the dashboard team.\n"
+      "content_md": "---\nname: sql-root-cause-triage\nowner: Mara Ellison\nversion: 1.4.0\nlast_verified: 2026-11-28\n---\n# SQL root cause triage\n\n## When to use\nUse when a store reports an inventory mismatch between the shipment manifest, the forecast, and the replenishment dashboard.\n\n## Steps\n1. Run the 3-step reconciliation preset scoped to the store code.\n2. Read the first failing layer and attach the failing row counts to the ticket.\n3. Route upstream defects to the feed owner, ETL defects to specialists, and UI defects to the dashboard team.\n"
     },
     {
       "title": "bulk-forecast-reset",
@@ -480,7 +480,7 @@
         "id": "rollback_plan",
         "label": "Rollback plan reviewed by on-call owner",
         "status": "pass",
-        "evidence": "Signed off by Tier 2"
+        "evidence": "Signed off by specialist on-call"
       },
       {
         "id": "eval_gate",

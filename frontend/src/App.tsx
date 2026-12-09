@@ -1,86 +1,86 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { EditionIndex, type IndexItem } from "./components/EditionIndex";
 import { EvalDrawer } from "./components/EvalDrawer";
-import { GlanceStrip } from "./components/GlanceStrip";
-import { TourDrawer } from "./components/TourDrawer";
-import { Loading } from "./components/ui";
-import { NAV, WorkspaceRail } from "./components/WorkspaceRail";
-import { createApi, type Api } from "./lib/api";
-import { AppContext, VIEW_IDS, type AppCtx, type DemoKind, type DemoRequest, type ViewId } from "./lib/context";
-import { DEMO_VIEW } from "./lib/glance";
+import { Footer } from "./components/Footer";
+import { LabPopover } from "./components/LabPopover";
+import { Masthead } from "./components/Masthead";
+import { QuickJump } from "./components/QuickJump";
+import { SqlDrawer } from "./components/SqlDrawer";
+import { Standfirst } from "./components/Standfirst";
+import { useAsync } from "./hooks/useAsync";
+import { createApi, resolveMode } from "./lib/api";
+import { AppContext, CHAPTER_IDS, CHAPTERS, type AppCtx, type SqlRequest } from "./lib/context";
+import { failuresFor } from "./lib/failures";
 import { isTypingTarget, overlayOpen } from "./lib/keys";
-import { DEFAULT_PROFILE, PROFILES } from "./lib/mockData";
+import { onSync, readLocal, writeLocal } from "./lib/persistence";
+import { DEFECTS } from "./lib/rcaDefects";
+import { DEFAULT_PROFILE, PROFILES } from "./lib/seedData";
+import { sqlite } from "./lib/sqliteClient";
+import type { EngineInfo } from "./lib/sqliteProtocol";
 import { applyTheme, hasStoredTheme, readTheme, type Theme } from "./lib/theme";
-import type { Profile, ProfileId } from "./lib/types";
-import { ArchitectureCard, ArchitectureView } from "./views/ArchitectureView";
+import type { ChapterId, ProfileId } from "./lib/types";
+import { ArchitectureView } from "./views/ArchitectureView";
 import { KnowledgeView } from "./views/KnowledgeView";
+import { NotebookView } from "./views/NotebookView";
 import { OpsView } from "./views/OpsView";
-import { SqlLabView } from "./views/SqlLabView";
+import { TestTicketDrawer } from "./views/TestTicketDrawer";
 import { TriageView } from "./views/TriageView";
 
-const VIEWS: Record<ViewId, () => React.ReactNode> = {
+const isProfile = (v: string | null | undefined): v is ProfileId => !!v && PROFILES.some((p) => p.id === v);
+const isChapter = (v: string | null | undefined): v is ChapterId => !!v && (CHAPTER_IDS as string[]).includes(v);
+
+function initialRoute(): { profile: ProfileId; chapter: ChapterId } {
+  const sp = new URLSearchParams(window.location.search);
+  const local = readLocal();
+  const profile = isProfile(sp.get("profile")) ? (sp.get("profile") as ProfileId) : isProfile(local.profile) ? local.profile : DEFAULT_PROFILE;
+  const chapter = isChapter(sp.get("chapter")) ? (sp.get("chapter") as ChapterId) : isChapter(local.chapter) ? local.chapter : "triage";
+  return { profile, chapter };
+}
+
+const VIEWS: Record<ChapterId, () => React.ReactNode> = {
   triage: () => <TriageView />,
-  sql: () => <SqlLabView />,
+  sql: () => <NotebookView />,
   ops: () => <OpsView />,
   knowledge: () => <KnowledgeView />,
   architecture: () => <ArchitectureView />,
 };
 
-const isProfileId = (v: string | null, list: Profile[]): v is ProfileId => !!v && list.some((p) => p.id === v);
-const isView = (v: string | null): v is ViewId => !!v && (VIEW_IDS as string[]).includes(v);
-
-function readUrl() {
-  const sp = new URLSearchParams(window.location.search);
-  return { profile: sp.get("profile"), view: sp.get("view"), capture: sp.get("capture") };
-}
-
-function writeUrl(profile: ProfileId, view: ViewId) {
-  const sp = new URLSearchParams(window.location.search);
-  sp.set("profile", profile);
-  sp.set("view", view);
-  const next = `${window.location.pathname}?${sp.toString()}${window.location.hash}`;
-  if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
-    window.history.replaceState(null, "", next);
-  }
-}
-
 export default function App() {
-  const [api, setApi] = useState<Api | null>(null);
-  const [profiles, setProfiles] = useState<Profile[]>(PROFILES);
-  const initial = useMemo(readUrl, []);
-  const [profile, setProfileState] = useState<ProfileId>(isProfileId(initial.profile, PROFILES) ? initial.profile : DEFAULT_PROFILE);
-  const [view, setViewState] = useState<ViewId>(isView(initial.view) ? initial.view : initial.capture ? "architecture" : "triage");
+  const mode = useMemo(resolveMode, []);
+  const api = useMemo(() => createApi(mode), [mode]);
+  const init = useMemo(initialRoute, []);
+  const [profile, setProfileState] = useState<ProfileId>(init.profile);
+  const [chapter, setChapterState] = useState<ChapterId>(init.chapter);
   const [theme, setTheme] = useState<Theme>(readTheme);
+  const [engine, setEngine] = useState<EngineInfo | null>(null);
+  const [engineError, setEngineError] = useState<string | null>(null);
   const [dataVersion, setDataVersion] = useState(0);
-  const [labOpen, setLabOpen] = useState(false);
-  const [tourOpen, setTourOpen] = useState(false);
-  const [evalOpen, setEvalOpen] = useState(false);
-  const [resetting, setResetting] = useState(false);
   const [message, setMessage] = useState("");
-  const [demo, setDemo] = useState<DemoRequest | null>(null);
-  const [takeaway, setTakeaway] = useState<string | null>(null);
-  const demoSeq = useRef(0);
+  const [toastVisible, setToastVisible] = useState(false);
+  const [selection, setSelection] = useState<Record<string, string | null>>({});
+  const [sqlReq, setSqlReq] = useState<SqlRequest | null>(null);
+  const [sqlOpen, setSqlOpen] = useState(false);
+  const [labOpen, setLabOpen] = useState(false);
+  const [jumpOpen, setJumpOpen] = useState(false);
+  const [evalOpen, setEvalOpen] = useState(false);
+  const [testOpen, setTestOpen] = useState(false);
+  const sqlNonce = useRef(0);
   const msgTimer = useRef<number | undefined>(undefined);
+  const sheetRef = useRef<HTMLElement>(null);
+
+  // Boot SQLite WASM and verify SELECT sqlite_version() before the dateline claims it.
+  useEffect(() => {
+    sqlite.info().then(setEngine, (e: unknown) => setEngineError(e instanceof Error ? e.message : String(e)));
+  }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    void createApi().then(async (a) => {
-      if (cancelled) return;
-      setApi(a);
-      try {
-        const res = await a.profiles();
-        if (cancelled || !res.profiles?.length) return;
-        setProfiles(res.profiles);
-        if (!isProfileId(initial.profile, res.profiles) && res.default_profile) setProfileState(res.default_profile);
-      } catch {
-        /* keep built in preset metadata */
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [initial.profile]);
+    const sp = new URLSearchParams(window.location.search);
+    sp.set("profile", profile);
+    sp.set("chapter", chapter);
+    window.history.replaceState(null, "", `${window.location.pathname}?${sp.toString()}${window.location.hash}`);
+    writeLocal({ profile, chapter });
+  }, [profile, chapter]);
 
-  // Follow the OS theme until the user picks one explicitly.
   useEffect(() => {
     const mq = window.matchMedia?.("(prefers-color-scheme: dark)");
     if (!mq) return;
@@ -94,140 +94,172 @@ export default function App() {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  // "?" opens Lab & Evals from anywhere outside a text field.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "?" || e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target) || overlayOpen()) return;
-      e.preventDefault();
-      setLabOpen(true);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  const announce = useCallback((m: string, opts?: { quiet?: boolean }) => {
+    setMessage(m);
+    setToastVisible(!opts?.quiet);
+    window.clearTimeout(msgTimer.current);
+    msgTimer.current = window.setTimeout(() => setMessage(""), 5000);
   }, []);
 
-  useEffect(() => {
-    if (!initial.capture) writeUrl(profile, view);
-  }, [profile, view, initial.capture]);
+  const bump = useCallback(() => setDataVersion((v) => v + 1), []);
 
-  const announce = useCallback((m: string) => {
-    setMessage(m);
-    window.clearTimeout(msgTimer.current);
-    msgTimer.current = window.setTimeout(() => setMessage(""), 4000);
+  // Other tabs (or an import) changed persisted state: re-read everything.
+  useEffect(
+    () =>
+      onSync((m, remote) => {
+        if (m.type === "reset" || m.type === "import") {
+          setSelection({});
+          bump();
+          if (remote) announce(m.type === "reset" ? "Another tab reset the demo to seed 20261207." : "Another tab imported a saved state.");
+        } else if (remote) {
+          bump();
+        }
+      }),
+    [bump, announce],
+  );
+
+  const setChapter = useCallback((c: ChapterId) => {
+    setChapterState(c);
+    requestAnimationFrame(() => {
+      const el = sheetRef.current;
+      if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
+    });
   }, []);
 
   const setProfile = useCallback((p: ProfileId) => {
     setProfileState(p);
-    setDemo(null);
-    setTakeaway(null);
-  }, []);
-  const setView = useCallback((v: ViewId) => {
-    setViewState(v);
-    window.scrollTo({ top: 0 });
+    setSelection({});
   }, []);
 
-  const startDemo = useCallback((kind: DemoKind) => {
-    demoSeq.current += 1;
-    setTakeaway(null);
-    setViewState(DEMO_VIEW[kind]);
-    setDemo({ kind, nonce: demoSeq.current });
-  }, []);
-  const finishDemo = useCallback((nonce: number, text: string) => {
-    setDemo((d) => (d && d.nonce === nonce ? null : d));
-    if (nonce === demoSeq.current) setTakeaway(text);
+  const select = useCallback((scope: string, id: string | null) => setSelection((s) => (s[scope] === id ? s : { ...s, [scope]: id })), []);
+
+  const openSql = useCallback((sql?: string, label?: string) => {
+    if (sql !== undefined) {
+      sqlNonce.current += 1;
+      setSqlReq({ sql, label, nonce: sqlNonce.current });
+    }
+    setSqlOpen(true);
   }, []);
 
-  const ctx: AppCtx | null = useMemo(
-    () => api && {
-      api, profile, profiles, profileMeta: profiles.find((p) => p.id === profile), setProfile, view, setView,
-      dataVersion, bump: () => setDataVersion((v) => v + 1), announce, demo, startDemo, finishDemo,
-    },
-    [api, profile, profiles, setProfile, view, setView, dataVersion, announce, demo, startDemo, finishDemo],
+  const tickets = useAsync(() => api.tickets(profile), [api, profile, dataVersion]);
+
+  // Quick index: the j/k list for the active chapter.
+  const index = useMemo((): { scope: string; label: string; items: IndexItem[] } | null => {
+    if (chapter === "triage") {
+      return {
+        scope: "ticket",
+        label: "Ticket index",
+        items: (tickets.data ?? []).map((t) => ({ id: t.external_key, key: t.external_key, text: t.subject, mark: t.latest_decision ?? undefined })),
+      };
+    }
+    if (chapter === "sql") return { scope: "defect", label: "Defect index", items: DEFECTS.map((d) => ({ id: d.id, key: d.key, text: d.title })) };
+    if (chapter === "ops") return { scope: "failure", label: "Failure index", items: failuresFor(profile).map((f) => ({ id: f.id, key: f.id, text: f.question })) };
+    return null;
+  }, [chapter, tickets.data, profile]);
+
+  // Keep a valid selection for the active quick index.
+  useEffect(() => {
+    if (!index || !index.items.length) return;
+    const cur = selection[index.scope];
+    if (!cur || !index.items.some((i) => i.id === cur)) select(index.scope, index.items[0]!.id);
+  }, [index, selection, select]);
+
+  // Global keys: j/k walk the index, Cmd/Ctrl+K jumps, ? opens Lab & State.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setJumpOpen(true);
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || isTypingTarget(e.target) || overlayOpen()) return;
+      if (e.key === "?") {
+        e.preventDefault();
+        setLabOpen(true);
+        return;
+      }
+      if ((e.key === "j" || e.key === "k") && index?.items.length) {
+        e.preventDefault();
+        const items = index.items;
+        const i = items.findIndex((x) => x.id === selection[index.scope]);
+        const next = i < 0 ? 0 : e.key === "j" ? Math.min(items.length - 1, i + 1) : Math.max(0, i - 1);
+        select(index.scope, items[next]!.id);
+        document.querySelector(`[data-index-id="${items[next]!.id}"]`)?.scrollIntoView({ block: "nearest" });
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [index, selection, select]);
+
+  const ctx: AppCtx = useMemo(
+    () => ({
+      api, mode, profile, chapter, setChapter, engine, engineError, dataVersion, bump, announce, openSql,
+      openTestTicket: () => setTestOpen(true), selection, select,
+    }),
+    [api, mode, profile, chapter, setChapter, engine, engineError, dataVersion, bump, announce, openSql, selection, select],
   );
 
-  if (!ctx) {
-    return (
-      <div className="main">
-        <Loading label="Connecting to ResolveGraph" />
-      </div>
-    );
-  }
-
-  if (initial.capture) {
-    return (
-      <AppContext.Provider value={ctx}>
-        <main className="capture-root">
-          <ArchitectureCard capture />
-        </main>
-      </AppContext.Provider>
-    );
-  }
-
-  async function reset() {
-    if (!ctx) return;
-    setResetting(true);
-    try {
-      const r = await ctx.api.reset();
-      setDataVersion((v) => v + 1);
-      setLabOpen(false);
-      announce(`Workspace reset to seed ${r.seed}: ${r.ticket_count} tickets, receipt chain cleared.`);
-    } catch (e) {
-      announce(`Reset failed: ${e instanceof Error ? e.message : String(e)}`);
-    } finally {
-      setResetting(false);
-    }
-  }
-
-  const meta = ctx.profileMeta;
-  const viewLabel = NAV.find((n) => n.id === view)?.label ?? view;
+  const chapterMeta = CHAPTERS.find((c) => c.id === chapter)!;
 
   return (
     <AppContext.Provider value={ctx}>
-      <a href="#workspace" className="skip-link">
-        Skip to workspace
-      </a>
-      <div className="shell">
-        <WorkspaceRail
-          theme={theme}
-          onTheme={() => {
-            const t: Theme = theme === "dark" ? "light" : "dark";
-            applyTheme(t);
-            setTheme(t);
-          }}
-          lab={{
-            open: labOpen,
-            onOpenChange: setLabOpen,
-            onTour: () => setTourOpen(true),
-            onEvals: () => setEvalOpen(true),
-            onReset: reset,
-            resetting,
-          }}
-        />
+      <a href="#sheet" className="skip-link">Skip to the reading column</a>
+      <Masthead
+        profile={profile}
+        onProfile={setProfile}
+        theme={theme}
+        onTheme={() => {
+          const t: Theme = theme === "dark" ? "light" : "dark";
+          applyTheme(t);
+          setTheme(t);
+        }}
+        labOpen={labOpen}
+        onLab={() => setLabOpen((o) => !o)}
+      />
+      <LabPopover
+        open={labOpen}
+        onClose={() => setLabOpen(false)}
+        onEvals={() => { setLabOpen(false); setEvalOpen(true); }}
+        onTest={() => { setLabOpen(false); setTestOpen(true); }}
+        onSql={() => { setLabOpen(false); openSql(); }}
+        onJump={() => { setLabOpen(false); setJumpOpen(true); }}
+      />
+      <Standfirst key={profile} />
 
-        <main id="workspace" className="main" tabIndex={-1}>
-          <header className="page-head">
-            <div className="min-w-0">
-              <h1 className="truncate text-lg font-semibold tracking-tight lg:text-xl" data-testid="profile-title">{meta?.label ?? profile}</h1>
-              <p className="mt-0.5 truncate text-sm text-ink-2" title={meta?.tagline} data-testid="profile-tagline">{meta?.tagline}</p>
-            </div>
+      <div className={`ledger${sqlOpen ? " has-drawer" : ""}`}>
+        <EditionIndex index={index} onOpenSql={() => openSql()} />
+        <main id="sheet" ref={sheetRef} className="sheet" tabIndex={-1} aria-labelledby="chapter-title" data-testid={`chapter-${chapter}`}>
+          <header className="chapter-head">
+            <h2 id="chapter-title" className="chapter-title">{chapterMeta.label}</h2>
+            <p className="chapter-dek">{chapterMeta.dek}</p>
           </header>
-
-          <GlanceStrip key={profile} takeaway={takeaway} />
-
-          <section aria-label={viewLabel} data-testid={`panel-${view}`} key={view}>
-            {VIEWS[view]()}
-          </section>
+          {VIEWS[chapter]()}
         </main>
       </div>
 
-      <div className="sr-only" role="status" aria-live="polite" data-testid="live-region">{message}</div>
-      {message && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[45] flex justify-center px-3 lg:justify-end lg:px-6" aria-hidden>
-          <div className="toast">{message}</div>
-        </div>
-      )}
+      <Footer onReset={() => setSelection({})} />
 
-      <TourDrawer open={tourOpen} onOpenChange={setTourOpen} onOpenEvals={() => setEvalOpen(true)} />
-      <EvalDrawer open={evalOpen} onOpenChange={setEvalOpen} />
+      <div className="sr-only" role="status" aria-live="polite" data-testid="live-region">{message}</div>
+      {message && toastVisible && <div className="toast glass" aria-hidden>{message}</div>}
+
+      <SqlDrawer open={sqlOpen} onClose={() => setSqlOpen(false)} request={sqlReq} />
+      <QuickJump
+        open={jumpOpen}
+        onClose={() => setJumpOpen(false)}
+        tickets={tickets.data ?? []}
+        onAction={(a) => {
+          setJumpOpen(false);
+          if (a.kind === "chapter") setChapter(a.id as ChapterId);
+          else if (a.kind === "ticket") { setChapter("triage"); select("ticket", a.id); }
+          else if (a.kind === "defect") { setChapter("sql"); select("defect", a.id); }
+          else if (a.id === "sql") openSql();
+          else if (a.id === "test") setTestOpen(true);
+          else if (a.id === "evals") setEvalOpen(true);
+          else if (a.id === "lab") setLabOpen(true);
+        }}
+      />
+      <EvalDrawer open={evalOpen} onClose={() => setEvalOpen(false)} />
+      <TestTicketDrawer open={testOpen} onClose={() => setTestOpen(false)} />
     </AppContext.Provider>
   );
 }

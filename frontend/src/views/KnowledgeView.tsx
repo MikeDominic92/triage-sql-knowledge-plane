@@ -1,247 +1,174 @@
-import { ArrowUpRight, CheckCircle2, ClipboardCheck, FileCheck2, OctagonX, TriangleAlert, Wand2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { Badge, Card, ErrorNote, Loading } from "../components/ui";
+import { useEffect, useMemo, useState } from "react";
+import { Section } from "../components/parts";
 import { useAsync } from "../hooks/useAsync";
-import { lintMessage } from "../lib/api";
-import { useApp, useDemo } from "../lib/context";
-import { TAKEAWAY } from "../lib/glance";
-import { CHECK_TONE, shortHash } from "../lib/format";
-import { SEEDS } from "../lib/mockData";
-import type { LintResult, PromoteResponse, SkillDraft } from "../lib/types";
+import { browserEngine } from "../lib/api";
+import { useApp } from "../lib/context";
+import { getAll, put, type GuideRecord, type SkillRecordStored } from "../lib/persistence";
+import { SEEDS } from "../lib/seedData";
+import { LINT_AS_OF, lintSkillMd, toSkillMd } from "../lib/skillLint";
+import { timeShort } from "../lib/format";
 
 export function KnowledgeView() {
-  const { api, profile, dataVersion, announce } = useApp();
-  const kb = useAsync(() => api.kbBacklog(profile), [api, profile, dataVersion]);
-  const [promo, setPromo] = useState<PromoteResponse | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const { profile, dataVersion, announce, bump } = useApp();
+  const kb = useAsync(() => browserEngine().kbBacklog(profile), [profile, dataVersion]);
+  const [saved, setSaved] = useState<SkillRecordStored[]>([]);
+  const [guides, setGuides] = useState<GuideRecord[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
 
-  useEffect(() => setPromo(null), [profile, dataVersion]);
-
-  async function promoteTop() {
-    const top = kb.data?.backlog.find((b) => b.item_type === "kb_update");
-    setBusy(true);
-    setErr(null);
-    try {
-      const res = await api.promote({ profile_id: profile, title: top?.title ?? "Recurring defect", source_ticket_id: top?.source_ticket_id ?? null, defect_id: top ? String(top.id) : undefined });
-      setPromo(res);
-      kb.reload();
-      announce("Defect promoted to a KB rule and eval case with a receipt.");
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  }
+  useEffect(() => {
+    void getAll("skills").then((s) => setSaved(s.filter((x) => x.profile === profile)));
+    void getAll("guides").then((g) => setGuides(g.filter((x) => x.profile === profile).sort((a, b) => b.created_at.localeCompare(a.created_at))));
+  }, [profile, dataVersion]);
 
   const d = kb.data;
+
+  async function promote(id: string, title: string) {
+    setBusy(id);
+    const res = await browserEngine().promote({ profile_id: profile, title, source: id, kind: "kb" });
+    setBusy(null);
+    bump();
+    announce(`Promoted "${title}" to a KB guide and eval case with receipt ${res.receipt.seq_num}.`);
+  }
+
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <div className="grid min-w-0 content-start gap-4">
-        <Card
-          title="Guides to fix next"
-          sub="Ranked by repeat tickets, data problems, and out of date help articles."
-          actions={
-            <button type="button" className="btn btn-primary btn-wrap" onClick={promoteTop} disabled={busy || !d} data-testid="promote-kb">
-              <ArrowUpRight aria-hidden />
-              {busy ? "Saving" : "Turn Top Problem into a Guide and Test"}
-            </button>
-          }
-          testId="kb-backlog"
-        >
-          {kb.loading && !d && <Loading label="Loading backlog" />}
-          {kb.error && <ErrorNote message={kb.error} />}
-          {err && <ErrorNote message={err} />}
-          {promo && (
-            <div className="inset mb-4 flex items-start gap-2 p-3" role="status" data-testid="promote-result">
-              <CheckCircle2 width={16} height={16} className="mt-0.5 text-pass" aria-hidden />
-              <p className="text-sm">
-                Promoted <strong>{promo.backlog_item.title}</strong>. Receipt <span className="num">#{promo.receipt.seq_num}</span>{" "}
-                <span className="hash">{shortHash(promo.receipt.receipt_hash, 16)}</span>
-              </p>
-            </div>
-          )}
-          <ol className="rows -my-2">
-            {d?.backlog.slice(0, 8).map((b, i) => (
-              <li key={b.id} className="flex items-start gap-3 py-2.5">
-                <span className="num w-5 shrink-0 pt-px text-sm text-ink-3">{i + 1}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">{b.title}</p>
-                  <p className="mt-0.5 text-xs text-ink-2">
-                    {b.item_type.replace("_", " ")}, owner <span className="hash text-xs">{b.owner}</span>
-                    {typeof b.ticket_hits === "number" && b.ticket_hits > 0 && <>, <span className="num">{b.ticket_hits}</span> ticket hits</>}
-                  </p>
-                </div>
-                <Badge tone={b.status === "promoted" ? "pass" : b.status === "stale" ? "block" : b.status === "review" ? "warn" : "neutral"}>{b.status}</Badge>
-              </li>
-            ))}
-          </ol>
-        </Card>
+    <div className="chapter-body">
+      <SkillLinter onSaved={bump} />
 
-        <Card title="Release readiness" sub="Every checklist item needs an owner and a pass before a release ships." testId="release-checklist">
-          {d?.release_manifests.map((m) => {
-            const blocked = m.items.some((it) => it.status === "block");
-            return (
-              <div key={m.id} className="grid gap-2 [&+&]:mt-4 [&+&]:border-t [&+&]:border-line [&+&]:pt-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-semibold">{m.release} <span className="num text-sm font-normal text-ink-2">target {m.target_date}</span></p>
-                  <Badge tone={blocked ? "block" : "pass"}>{blocked ? "Not ready" : "Ready"}</Badge>
-                </div>
-                <ul className="m-0 grid list-none gap-1.5 p-0">
-                  {m.items.map((it) => (
-                    <li key={it.label} className="flex items-start gap-2 text-sm">
-                      <span className={`trace-icon badge-${CHECK_TONE[it.status]}`}>
-                        {it.status === "pass" ? <ClipboardCheck aria-hidden /> : it.status === "warn" ? <TriangleAlert aria-hidden /> : <OctagonX aria-hidden />}
-                      </span>
-                      <span className="min-w-0 pt-0.5">
-                        {it.label} <span className="hash text-xs text-ink-2">{it.owner}</span>
-                        <span className="sr-only"> status {it.status}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+      <Section title="Skill registry" dek="Only skills that pass every rule with a named owner are listed." testId="skill-registry">
+        <div className="table-scroll" tabIndex={0} role="region" aria-label="Skill registry">
+          <table className="ledger-table">
+            <thead><tr><th scope="col">Skill</th><th scope="col">Owner</th><th scope="col">Version</th><th scope="col">Verified</th><th scope="col">Source</th></tr></thead>
+            <tbody>
+              {d?.skills.filter((s) => s.lint_status === "pass").map((s) => (
+                <tr key={String(s.id)}><td className="mono">{s.title}</td><td className="mono">{s.owner}</td><td className="num">{s.version}</td><td className="num">{s.last_verified}</td><td>Seed</td></tr>
+              ))}
+              {saved.map((s) => {
+                const r = lintSkillMd(s.text);
+                return (
+                  <tr key={s.name} data-testid="saved-skill"><td className="mono">{s.name}</td><td className="mono">{r.fields.owner}</td><td className="num">{r.fields.version}</td><td className="num">{r.fields.last_verified}</td><td>Saved in this browser</td></tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Section>
+
+      <Section title="Guides to fix next" dek="Ranked by repeat tickets, data problems, and stale articles. Promoting one writes a KB guide, an eval case, and a receipt." testId="kb-backlog">
+        <ol className="backlog">
+          {d?.backlog.filter((b) => b.status !== "promoted").slice(0, 6).map((b) => (
+            <li key={String(b.id)} className="backlog-item">
+              <div>
+                <p className="backlog-title">{b.title}</p>
+                <p className="muted small">{b.item_type.replace("_", " ")} · owner <span className="mono">{b.owner}</span>{b.ticket_hits ? <> · <span className="mono">{b.ticket_hits}</span> tickets</> : null} · {b.status}</p>
               </div>
-            );
-          })}
-        </Card>
-      </div>
+              <button type="button" className="btn btn-quiet" disabled={busy === String(b.id)} onClick={() => void promote(String(b.id), b.title)} data-testid="promote-backlog">Promote</button>
+            </li>
+          ))}
+        </ol>
+        {guides.length > 0 && (
+          <>
+            <p className="subhead">Promoted in this browser · <span className="mono">{guides.length}</span></p>
+            <ul className="backlog" data-testid="promoted-guides">
+              {guides.map((g) => (
+                <li key={g.id} className="backlog-item">
+                  <div>
+                    <p className="backlog-title">{g.title}</p>
+                    <p className="muted small">{g.kind === "skill" ? "skill spec" : "KB guide"} · receipt <span className="mono">{g.receipt_seq}</span> · <span className="mono">{timeShort(g.created_at)}</span></p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Section>
 
-      <div className="grid min-w-0 content-start gap-4">
-        <SkillLinter onSaved={() => kb.reload()} />
-        <Card title="Approved skills" sub="Only skills that pass the safety check with a named owner are listed." testId="skill-registry">
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead><tr><th scope="col">Skill</th><th scope="col">Owner</th><th scope="col">Version</th><th scope="col">Verified</th><th scope="col">Check</th></tr></thead>
-              <tbody>
-                {d?.skills.filter((s) => s.lint_status === "pass").map((s) => (
-                  <tr key={String(s.id)} data-testid="registry-row">
-                    <td className="mono font-medium">{s.title}</td>
-                    <td className="mono">{s.owner}</td>
-                    <td className="num">{s.version}</td>
-                    <td className="num">{s.last_verified}</td>
-                    <td><Badge tone="pass">pass</Badge></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      </div>
+      <Section title="Release readiness" dek="Every checklist item needs an owner and a pass before a release ships." testId="release-checklist">
+        {d?.release_manifests.map((m) => {
+          const blocked = m.items.some((it) => it.status === "block");
+          return (
+            <div key={m.id} className="manifest">
+              <p className="manifest-head">{m.release} · target <span className="mono">{m.target_date}</span> · <strong className={blocked ? "breach" : "ok"}>{blocked ? "Not ready" : "Ready"}</strong></p>
+              <div className="table-scroll"><table className="ledger-table">
+                <thead><tr><th scope="col">Check</th><th scope="col">Owner</th><th scope="col">Status</th></tr></thead>
+                <tbody>
+                  {m.items.map((it) => (
+                    <tr key={it.label}><td>{it.label}</td><td className="mono">{it.owner}</td><td className={it.status === "block" ? "breach" : it.status === "pass" ? "ok" : undefined}>{it.status === "pass" ? "Pass" : it.status === "warn" ? "Warning" : "Blocked"}</td></tr>
+                  ))}
+                </tbody>
+              </table></div>
+            </div>
+          );
+        })}
+      </Section>
     </div>
   );
 }
 
 function SkillLinter({ onSaved }: { onSaved: () => void }) {
-  const { api, profile, announce } = useApp();
-  const seed = SEEDS[profile];
-  const [draft, setDraft] = useState<SkillDraft>({ profile_id: profile, ...seed.lintStart });
-  const [result, setResult] = useState<LintResult | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const { profile, announce } = useApp();
+  const start = useMemo(() => toSkillMd(SEEDS[profile].lintStart, "Export assistant conversations for anyone who asks."), [profile]);
+  const fixedText = useMemo(() => toSkillMd(SEEDS[profile].lintFix), [profile]);
+  const [text, setText] = useState(start);
+  const result = useMemo(() => lintSkillMd(text), [text]);
 
-  useEffect(() => {
-    setDraft({ profile_id: profile, ...SEEDS[profile].lintStart });
-    setResult(null);
-  }, [profile]);
+  useEffect(() => setText(start), [start]);
 
-  async function lint(d: SkillDraft): Promise<LintResult | null> {
-    setBusy(true);
-    setErr(null);
-    try {
-      const res = await api.lint(d);
-      setResult(res);
-      announce(res.passed ? "Skill passed the safety check and was saved to the registry." : `Skill blocked with ${res.errors.length} problems.`);
-      if (res.passed) onSaved();
-      return res;
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-      return null;
-    } finally {
-      setBusy(false);
-    }
+  async function save() {
+    if (!result.passed) return;
+    await put("skills", { name: result.fields.name, profile, text, saved_at: new Date().toISOString(), passed: true });
+    onSaved();
+    announce(`${result.fields.name} saved to the registry in this browser.`);
   }
 
-  // At a glance showcase: lint the unsafe starter skill and show why it is blocked.
-  const cardRef = useRef<HTMLDivElement>(null);
-  useDemo("lint", true, async () => {
-    const start: SkillDraft = { profile_id: profile, ...SEEDS[profile].lintStart };
-    setDraft(start);
-    if (!window.matchMedia("(min-width: 1280px)").matches) cardRef.current?.scrollIntoView({ block: "start" });
-    const res = await lint(start);
-    if (!res) return TAKEAWAY.failed;
-    return res.passed ? "This skill already passes every safety rule, so it is cleared for the shared registry." : TAKEAWAY.lint(res.errors.length);
-  });
-
-  const set = (k: keyof SkillDraft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setDraft((d) => ({ ...d, [k]: e.target.value }));
-
   return (
-    <div ref={cardRef} className="min-w-0" style={{ scrollMarginTop: 12 }}>
-    <Card title="Skill safety check" sub={<>Every shared <span className="hash text-xs">SKILL.md</span> needs a named owner, a version, a check within 90 days, no passwords, and no hidden prompt tricks.</>} testId="skill-linter">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="field">
-          <span className="label">Title</span>
-          <input className="input mono" value={draft.title} onChange={set("title")} data-testid="lint-title" />
-        </label>
-        <label className="field">
-          <span className="label">Owner</span>
-          <input className="input mono" value={draft.owner} onChange={set("owner")} placeholder="unassigned" data-testid="lint-owner" />
-        </label>
-        <label className="field">
-          <span className="label">Version</span>
-          <input className="input mono" value={draft.version} onChange={set("version")} />
-        </label>
-        <label className="field">
-          <span className="label">Last verified</span>
-          <input className="input mono" value={draft.last_verified} onChange={set("last_verified")} placeholder="YYYY-MM-DD" />
-        </label>
+    <Section
+      title="SKILL.md linter"
+      dek={<>Checks the agentskills.io format on every keystroke: name, description, under 500 lines, a named owner, semver, verified within 90 days of {LINT_AS_OF}, no secrets, no injection phrasing, no hidden characters.</>}
+      testId="skill-linter"
+    >
+      <div className="toolbar">
+        <button type="button" className="btn btn-quiet" onClick={() => setText(start)} data-testid="lint-load-unsafe">Load the unsafe example</button>
+        <button type="button" className="btn btn-quiet" onClick={() => setText(fixedText)} data-testid="lint-load-fixed">Load the fixed version</button>
       </div>
-      <label className="field mt-3">
-        <span className="label">SKILL.md body</span>
-        <textarea className="code-editor min-h-[180px] whitespace-pre-wrap" value={draft.content} onChange={set("content")} spellCheck={false} data-testid="lint-content" />
-      </label>
-      <div className="mt-3 grid gap-2 sm:flex sm:flex-wrap">
-        <button type="button" className="btn btn-primary" onClick={() => lint(draft)} disabled={busy} data-testid="run-lint">
-          <FileCheck2 aria-hidden />
-          {busy ? "Checking" : "Run Safety Check"}
-        </button>
-        <button
-          type="button"
-          className="btn btn-secondary btn-wrap"
-          onClick={() => {
-            const fixed: SkillDraft = { profile_id: profile, ...SEEDS[profile].lintFix };
-            setDraft(fixed);
-            void lint(fixed);
-          }}
-          disabled={busy}
-          data-testid="lint-fix"
-        >
-          <Wand2 aria-hidden />
-          Load the Fixed Version and Recheck
-        </button>
-      </div>
-      {err && <div className="mt-3"><ErrorNote message={err} /></div>}
-      {result && (
-        <div className={`inset mt-3 p-3 ${result.passed ? "" : "border-block"}`} role="status" data-testid="lint-result" data-passed={result.passed}>
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge tone={result.passed ? "pass" : "block"} icon={result.passed ? <CheckCircle2 aria-hidden /> : <OctagonX aria-hidden />}>
-              {result.passed ? "Safe to share" : "Blocked"}
-            </Badge>
-            <span className="num text-sm text-ink-2">{result.errors.length} problems, {result.warnings.length} warnings</span>
-            {result.saved_item && <Badge tone="info">Saved to registry</Badge>}
-          </div>
+      <div className="lint-grid">
+        <div className="field">
+          <label htmlFor="skill-md" className="field-label">SKILL.md</label>
+          <textarea
+            id="skill-md"
+            className="sql-editor"
+            rows={16}
+            value={text}
+            spellCheck={false}
+            autoComplete="off"
+            onInput={(e) => setText(e.currentTarget.value)}
+            onChange={() => undefined}
+            data-testid="lint-input"
+          />
+        </div>
+        <div className="lint-out" aria-live="polite" data-testid="lint-result" data-passed={result.passed}>
+          <p className={`lint-verdict ${result.passed ? "ok" : "breach"}`}>
+            {result.passed ? "Safe to share" : "Blocked"} · <span className="mono">{result.errors.length}</span> problem{result.errors.length === 1 ? "" : "s"} · <span className="mono">{result.warnings.length}</span> warning{result.warnings.length === 1 ? "" : "s"}
+          </p>
+          <dl className="lint-fields">
+            <div><dt>name</dt><dd className="mono">{result.fields.name.slice(0, 64) || "missing"}</dd></div>
+            <div><dt>owner</dt><dd className="mono">{result.fields.owner.slice(0, 64) || "missing"}</dd></div>
+            <div><dt>version</dt><dd className="mono">{result.fields.version.slice(0, 32) || "missing"}</dd></div>
+            <div><dt>verified</dt><dd className={`mono${result.ageDays !== null && result.ageDays > 90 ? " breach" : ""}`} data-testid="lint-age">{result.fields.last_verified.slice(0, 32) || "missing"}{result.ageDays !== null ? ` · ${result.ageDays} days` : ""}</dd></div>
+            <div><dt>lines</dt><dd className="mono">{result.lines}</dd></div>
+          </dl>
           {result.errors.length > 0 && (
-            <ul className="mt-2 grid gap-1 pl-5 text-sm" data-testid="lint-errors">
-              {result.errors.map((e, i) => <li key={i} className="text-block">{lintMessage(e)}</li>)}
+            <ul className="lint-list" data-testid="lint-errors">
+              {result.errors.slice(0, 12).map((e, i) => <li key={i} className="breach">{e.line ? <span className="mono">L{e.line} </span> : null}{e.message}</li>)}
             </ul>
           )}
           {result.warnings.length > 0 && (
-            <ul className="mt-2 grid gap-1 pl-5 text-sm text-ink-2">
-              {result.warnings.map((w, i) => <li key={i}>{lintMessage(w)}</li>)}
+            <ul className="lint-list muted">
+              {result.warnings.map((w, i) => <li key={i}>{w.message}</li>)}
             </ul>
           )}
+          <button type="button" className="btn btn-primary" disabled={!result.passed} onClick={() => void save()} data-testid="lint-save">Save to registry</button>
         </div>
-      )}
-    </Card>
-    </div>
+      </div>
+    </Section>
   );
 }

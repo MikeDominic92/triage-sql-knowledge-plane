@@ -1,10 +1,12 @@
-# TARGETS.md: Per-Company Demo Binding Sheet (Cluster B)
+# Editions and the competencies they demonstrate
 
-ResolveGraph unlocks 4 verified target companies from one codebase using declarative JSON presets in `profiles/`.
+One codebase, four declarative presets in `profiles/`. Each edition is a domain archetype; the slug is only a stable URL key (`?profile=<slug>`).
 
-| Company and Role | Preset ID | Live JD Requirements Demonstrated | Key Endpoint and View to Show | Interview Talking Points |
-| :--- | :--- | :--- | :--- | :--- |
-| **Afresh** Senior Support Engineer I (Rank 3) | `afresh-supply-chain-sql` | Multi-table SQL root-cause analysis (`LEFT JOIN`, `CTE`, `ROW_NUMBER()`, `LAG()`), upstream feed vs ETL vs app logic attribution, Tier 1 deflection via reusable agent skills. | Read-Only SQL Lab (`POST /api/sql/query`), duplicate UPC and orphan shipment CTEs, Promote Defect to Skill (`POST /api/kb/promote`). | Show proving bad upstream grocery feed rows before touching app code; tie to verified B2B supply-chain triage (35 to 50 cases/wk, 99% CSAT) and 40 reusable skills. |
-| **Circana** AI Support and Skills Specialist (Rank 2) | `circana-ai-skills-desk` | Employee AI how-do-I intake triage, shared skills library curation with named owners and quality gates, dual human-and-agent docs, champion enablement. | Knowledge Factory Skill Registry (`POST /api/skills/lint`), reject an unowned unsafe `SKILL.md`, fix ownership/freshness, and approve into registry. | Show blocking an unowned skill with prompt-injection text automatically; tie to 942-page dual human/agent KB, 40 curated skills, and 11 safety hooks. |
-| **15Five** AI Support Operations Manager (Rank 8) | `15five-ai-support-ops` | Help Center taxonomy hygiene, weekly AI support audit loop (zero-edit rate, reopens, wrong answers), escalation thresholds, pre-release staging checklist. | Weekly AI Ops Review (`GET /api/ops/weekly`), Knowledge Factory Backlog (`GET /api/kb/backlog`), Pre-Release Readiness Checklist. | Walk through the weekly defect-to-rule flywheel turning 500+ misses into published KB updates; cite 122 live tickets, 47% zero-edit rate, and only 3 reopens. |
-| **Linear** Product Support Specialist, ET/CT (Rank 11) | `linear-async-support` | Calm async written support clarity, relational database constraint and webhook triage, turning repeat Tier 1 questions into self-serve docs and playbooks. | Triage Queue Approval Desk (`POST /api/triage/decide`) + Read-Only SQL constraint trace + SHA-256 receipt audit log. | Emphasize concise plain-English customer writing, zero autonomous guesswork, and converting repeat questions into permanent docs. |
+| Domain archetype | Preset slug | What the edition demonstrates | Where to look |
+| :--- | :--- | :--- | :--- |
+| Supply chain analytics support | `afresh-supply-chain-sql` | Multi table SQL root cause (`LEFT JOIN`, CTE, `ROW_NUMBER()`, `LAG()`), upstream feed against ETL against app attribution, frontline deflection through reusable guides. | Standfirst lineage check, SQL RCA Notebook, SQL Drawer |
+| Enterprise AI skills enablement | `circana-ai-skills-desk` | Employee AI question triage, a governed skills library with named owners and a safety lint, guides written for both people and agents. | Skills & KB Factory linter, failure ledger |
+| AI support operations | `15five-ai-support-ops` | Weekly AI support audit: quality adjusted automation, zero edit rate, reopens, stale help articles, release readiness. | AI Failure Triage & Ops, release checklist |
+| Async developer product support | `linear-async-support` | Calm written answers, relational constraint and webhook lag diagnosis, turning repeat frontline questions into runbooks. | Triage Ledger, receipts, lineage checks |
+
+Shared proof across every edition: 56/56 golden evals, never answer leak rate 0.00, ungrounded citation rate 0.00, Brier Skill Score 0.9619 (values from `claims.json`).

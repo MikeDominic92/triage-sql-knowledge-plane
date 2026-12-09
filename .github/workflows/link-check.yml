@@ -1,0 +1,43 @@
+name: link-check
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  demo-url:
+    name: logged out HTTP 200 on the live demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DEMO_URL: ${{ vars.DEMO_URL }}
+    steps:
+      - name: Probe
+        run: |
+          if [ -z "$DEMO_URL" ]; then
+            echo "DEMO_URL repository variable is not set; skipping the live probe."
+            exit 0
+          fi
+          out=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "$DEMO_URL")
+          echo "$DEMO_URL -> $out"
+          [ "$out" = "200 " ] || { echo "expected 200 with no redirect"; exit 1; }
+          if curl -sSI "$DEMO_URL" | grep -qi '^x-robots-tag:.*noindex'; then
+            echo "production URL sends X-Robots-Tag noindex"; exit 1
+          fi
+          entry=$(curl -sS "$DEMO_URL" | grep -o 'assets/index-[A-Za-z0-9_-]*\.js' | head -1)
+          [ -n "$entry" ] && curl -fsS -o /dev/null "${DEMO_URL%/}/$entry"
+
+  docs-links:
+    name: README and docs links
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: lycheeverse/lychee-action@v2
+        with:
+          args: --no-progress --exclude-path node_modules "./*.md" "./docs/*.md"
+          fail: true

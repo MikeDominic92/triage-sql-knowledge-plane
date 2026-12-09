@@ -7,7 +7,8 @@ export type ProfileId =
 export type Route = "never_answer" | "escalate" | "clarify" | "grounded_answer";
 export type Layer = "upstream_data" | "etl_mapping" | "ui_output" | "none";
 export type Decision = "approve" | "reject" | "escalate";
-export type ApiMode = "live" | "static";
+export type ApiMode = "live" | "browser";
+export type ChapterId = "triage" | "sql" | "ops" | "knowledge" | "architecture";
 
 export interface Profile {
   id: ProfileId;
@@ -99,31 +100,6 @@ export interface ReceiptsVerify {
   receipts?: Receipt[];
 }
 
-export interface SqlPreset {
-  id: string;
-  title: string;
-  description: string;
-  sql: string;
-  expected_layer: Layer;
-}
-
-export interface SqlResult {
-  columns: string[];
-  rows: Array<Array<string | number | null>>;
-  row_count: number;
-  elapsed_ms: number;
-  truncated: boolean;
-  layer_verdict: Layer | null;
-  proof_summary: string;
-}
-
-export interface SqlBlocked {
-  status: number;
-  error: string;
-  reason: string;
-  blocked_keyword?: string;
-}
-
 export interface WeeklyPoint {
   week: string;
   week_index: number;
@@ -204,22 +180,6 @@ export interface KbBacklog {
   backlog: BacklogItem[];
   skills: SkillRecord[];
   release_manifests: ReleaseManifest[];
-}
-
-export interface SkillDraft {
-  profile_id: ProfileId;
-  title: string;
-  owner: string;
-  version: string;
-  last_verified: string;
-  content: string;
-}
-
-export interface LintResult {
-  passed: boolean;
-  errors: string[];
-  warnings: string[];
-  saved_item: SkillRecord | null;
 }
 
 export interface PromoteResponse {

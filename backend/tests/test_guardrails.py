@@ -36,7 +36,7 @@ REJECTED = [
     ("SELECT 1 -- then DELETE FROM tickets", "comment_hides_write"),
     ("SELECT 1 /*! DROP TABLE tickets */", "executable_comment"),
     ("WITH gone AS (DELETE FROM tickets RETURNING id) SELECT * FROM gone", "denylisted_keyword"),
-    ("SELECT * INTO backup FROM tickets", "select_into"),
+    ("SELECT * INTO archive_copy FROM tickets", "select_into"),
     ("SELECT load_extension('/tmp/evil.so')", "denylisted_keyword"),
     ("SELECT pg_sleep(10)", "denylisted_function"),
     ("SELECT pg_read_file('/etc/passwd')", "denylisted_function"),

@@ -1,27 +1,16 @@
+import { readLocal, writeLocal } from "./persistence";
+
 export type Theme = "light" | "dark";
-const KEY = "rg-theme";
 
 export function readTheme(): Theme {
-  const t = document.documentElement.dataset.theme;
-  return t === "dark" ? "dark" : "light";
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 }
 
 export function applyTheme(t: Theme, persist = true): void {
   document.documentElement.dataset.theme = t;
-  if (persist) {
-    try {
-      localStorage.setItem(KEY, t);
-    } catch {
-      /* storage may be blocked; the toggle still works for this session */
-    }
-  }
+  if (persist) writeLocal({ theme: t });
 }
 
 export function hasStoredTheme(): boolean {
-  try {
-    const v = localStorage.getItem(KEY);
-    return v === "light" || v === "dark";
-  } catch {
-    return false;
-  }
+  return !!readLocal().theme;
 }

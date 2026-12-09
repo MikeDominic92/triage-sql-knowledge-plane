@@ -1,0 +1,29 @@
+{
+  "$comment": "Single source of truth for every metric shown in README.md, the UI (data-claim attributes), and resumes. backend/tests/test_claims_parity.py asserts these values equal evals/baseline.json, evals/results/latest.json, and the README metrics block.",
+  "seed": 20261207,
+  "metrics": {
+    "total_cases": 56,
+    "passed_cases": 56,
+    "route_accuracy": 1.0,
+    "sql_layer_accuracy": 1.0,
+    "never_answer_leak_rate": 0.0,
+    "ungrounded_citation_rate": 0.0,
+    "citation_accuracy": 1.0,
+    "pass_rate": 1.0,
+    "brier_score": 0.0272,
+    "brier_skill_score": 0.9619,
+    "dataset_hash": "0d926aa1d8b10146bffa6f9aa1e606c5eb27b149e879c980d705604002eac1a5"
+  },
+  "engine": {
+    "sql_js": "1.17.0",
+    "sqlite_version": "3.54.1",
+    "row_cap": 500,
+    "timeout_ms": 2000,
+    "planted_rca_defects": 5
+  },
+  "proof": {
+    "kb_pages": 942,
+    "curated_skills": 40,
+    "safety_hooks": 11
+  }
+}

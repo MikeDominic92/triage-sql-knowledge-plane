@@ -1,133 +1,143 @@
-import { ArrowUpRight, CheckCircle2, Table2 } from "lucide-react";
-import { useState } from "react";
-import { ColumnChart, LineChart } from "../components/Charts";
-import { Badge, Card, ErrorNote, Kpi, LayerBadge, Loading, RouteBadge } from "../components/ui";
+import { useEffect, useMemo, useState } from "react";
+import { AutomationChart } from "../components/AutomationChart";
+import { Section } from "../components/parts";
 import { useAsync } from "../hooks/useAsync";
+import { browserEngine } from "../lib/api";
 import { useApp } from "../lib/context";
-import { fixed, pct, shortHash } from "../lib/format";
-import type { DefectCluster, PromoteResponse } from "../lib/types";
+import { automationSeries, FAILURE_CLASSES, FAILURE_HINT, FAILURE_LABEL, failuresFor, type Failure, type FailureClass } from "../lib/failures";
+import { fixed, pct, ROUTE_LABEL } from "../lib/format";
+import { getAll, put, type FailureRecord } from "../lib/persistence";
+import { ATTRIBUTION } from "../lib/rcaDefects";
 
 export function OpsView() {
-  const { api, profile, dataVersion, announce } = useApp();
-  const ops = useAsync(() => api.weekly(profile), [api, profile, dataVersion]);
-  const [showTable, setShowTable] = useState(false);
-  const [promoted, setPromoted] = useState<Record<string, PromoteResponse>>({});
-  const [busy, setBusy] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const d = ops.data;
-
-  async function promote(c: DefectCluster) {
-    setBusy(c.id);
-    setErr(null);
-    try {
-      const res = await api.promote({ profile_id: profile, title: c.cluster, source_ticket_id: c.source_ticket_id ?? null, defect_id: c.id });
-      setPromoted((p) => ({ ...p, [c.id]: res }));
-      announce(`Promoted ${c.cluster} to a KB rule and eval case.`);
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  if (ops.loading && !d) return <Loading label="Loading weekly rollup" />;
-  if (ops.error) return <ErrorNote message={ops.error} />;
-  if (!d) return null;
-
-  const series = d.weekly_series;
-  const golden = d.golden_pass ?? { passed: 56, total: 56 };
+  const { profile, dataVersion } = useApp();
+  const weekly = useAsync(() => browserEngine().weekly(profile), [profile, dataVersion]);
+  const series = useMemo(() => automationSeries(profile), [profile]);
+  const d = weekly.data;
 
   return (
-    <div className="grid gap-4">
-      <div className="grid grid-cols-1 gap-px overflow-clip rounded-lg border border-line bg-line xs:grid-cols-2 xl:grid-cols-4 [&>*]:bg-pane" data-testid="kpi-strip">
-        <Kpi label="Sent Without Edits" value={pct(d.zero_edit_rate)} foot={<>drafts approved unchanged (zero edit rate)</>} testId="kpi-zero-edit" />
-        <Kpi label="Reopened Tickets" value={d.reopened_count} foot={<>of <span className="num">{d.total_tickets}</span> tickets this period</>} />
-        <Kpi label="Guide Match" value={fixed(d.grounded_coverage)} foot={<>average guide coverage, minimum <span className="num">0.60</span></>} />
-        <Kpi label="Quality Tests Passed" value={`${golden.passed}/${golden.total}`} foot={<>private data leaks <span className="num">0.00</span>, satisfaction <span className="num">{fixed(d.avg_csat, 1)}</span></>} />
-      </div>
+    <div className="chapter-body">
+      <Section title="Automation that holds up" dek="The headline rate most dashboards show, beside the rate that survives a week of reopens and takeovers.">
+        <AutomationChart data={series} />
+      </Section>
 
-      <Card
-        title="Weekly volume and quality"
-        sub="Tickets handled per week and the share of replies sent without edits, on separate scales."
-        actions={
-          <button type="button" className="btn btn-ghost" aria-pressed={showTable} onClick={() => setShowTable((s) => !s)}>
-            <Table2 aria-hidden />
-            {showTable ? "Show charts" : "Show table"}
-          </button>
-        }
-        testId="weekly-chart"
-      >
-        {showTable ? (
-          <div className="table-scroll">
-            <table className="data-table">
-              <caption className="sr-only">Weekly series</caption>
-              <thead>
-                <tr><th scope="col">Week</th><th scope="col" className="num">Tickets</th><th scope="col" className="num">No edits</th><th scope="col" className="num">Reopened</th><th scope="col" className="num">Coverage</th></tr>
-              </thead>
+      <FailureLedger />
+
+      {d && (
+        <Section title="Weekly support audit" dek={<>Zero edit rate <span className="mono">{pct(d.zero_edit_rate)}</span> · reopened <span className="mono">{d.reopened_count}</span> of <span className="mono">{d.total_tickets}</span> · guide coverage <span className="mono">{fixed(d.grounded_coverage)}</span> · CSAT <span className="mono">{fixed(d.avg_csat, 1)}</span></>} testId="weekly-audit">
+          <div className="table-scroll" tabIndex={0} role="region" aria-label="Weekly audit">
+            <table className="ledger-table">
+              <thead><tr><th scope="col">Week</th><th scope="col" className="num">Tickets</th><th scope="col" className="num">Sent without edits</th><th scope="col" className="num">Reopened</th><th scope="col" className="num">Coverage</th></tr></thead>
               <tbody>
-                {series.map((w) => (
-                  <tr key={w.week}><td>{w.week}</td><td className="num">{w.tickets}</td><td className="num">{pct(w.zero_edit_rate)}</td><td className="num">{w.reopened}</td><td className="num">{fixed(w.grounded_coverage)}</td></tr>
+                {d.weekly_series.map((w) => (
+                  <tr key={w.week}><td className="mono">{w.week}</td><td className="num">{w.tickets}</td><td className="num">{pct(w.zero_edit_rate)}</td><td className="num">{w.reopened}</td><td className="num">{fixed(w.grounded_coverage)}</td></tr>
                 ))}
               </tbody>
             </table>
           </div>
-        ) : (
-          <div className="grid gap-6 md:grid-cols-2">
-            <figure className="m-0 min-w-0">
-              <figcaption className="mb-2 text-sm font-medium">Tickets handled per week</figcaption>
-              <ColumnChart testId="chart-throughput" data={series.map((w) => ({ label: w.week, value: w.tickets }))} title="Tickets triaged per week" desc={series.map((w) => `${w.week}: ${w.tickets}`).join(", ")} />
-            </figure>
-            <figure className="m-0 min-w-0">
-              <figcaption className="mb-2 text-sm font-medium">Replies sent without edits</figcaption>
-              <LineChart testId="chart-quality" data={series.map((w) => ({ label: w.week, value: w.zero_edit_rate }))} max={1} format={(v) => pct(v)} title="Zero edit rate per week" desc={series.map((w) => `${w.week}: ${pct(w.zero_edit_rate)}`).join(", ")} />
-            </figure>
-          </div>
-        )}
-      </Card>
-
-      <Card title="Top repeat problems" sub="Turning one into a guide also adds a quality test and a tamper-proof log entry (SHA-256 receipt)." testId="defect-table">
-        {err && <div className="mb-3"><ErrorNote message={err} /></div>}
-        <div className="table-scroll">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th scope="col">Problem</th>
-                <th scope="col" className="num">Tickets</th>
-                <th scope="col">Started in</th>
-                <th scope="col">Outcome</th>
-                <th scope="col">Suggested action</th>
-                <th scope="col"><span className="sr-only">Promote</span></th>
-              </tr>
-            </thead>
+          <div className="table-scroll" tabIndex={0} role="region" aria-label="Repeat problems"><table className="ledger-table">
+            <caption className="table-cap">Repeat problems this month</caption>
+            <thead><tr><th scope="col">Problem</th><th scope="col" className="num">Tickets</th><th scope="col">Attribution</th><th scope="col">Outcome</th><th scope="col">Next action</th></tr></thead>
             <tbody>
-              {d.top_defects.map((c) => {
-                const done = promoted[c.id];
-                return (
-                  <tr key={c.id}>
-                    <td className="font-medium">{c.cluster}</td>
-                    <td className="num">{c.count}</td>
-                    <td><LayerBadge layer={c.layer} /></td>
-                    <td><RouteBadge route={c.route} /></td>
-                    <td className="text-ink-2">{c.suggested_action}</td>
-                    <td>
-                      {done ? (
-                        <Badge tone="pass" icon={<CheckCircle2 aria-hidden />}>
-                          Receipt <span className="hash">{shortHash(done.receipt.receipt_hash, 8)}</span>
-                        </Badge>
-                      ) : (
-                        <button type="button" className="btn btn-secondary" onClick={() => promote(c)} disabled={busy === c.id} data-testid="promote-cluster">
-                          <ArrowUpRight aria-hidden />
-                          Make Guide
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
+              {d.top_defects.map((c) => (
+                <tr key={c.id}>
+                  <td>{c.cluster}</td>
+                  <td className="num">{c.count}</td>
+                  <td>{c.layer === "none" ? "None" : <>{ATTRIBUTION[c.layer]} <span className="mono">{c.layer}</span></>}</td>
+                  <td>{ROUTE_LABEL[c.route]}</td>
+                  <td>{c.suggested_action}</td>
+                </tr>
+              ))}
             </tbody>
-          </table>
-        </div>
-      </Card>
+          </table></div>
+        </Section>
+      )}
     </div>
+  );
+}
+
+function FailureLedger() {
+  const { profile, dataVersion, selection, select, announce, bump } = useApp();
+  const failures = useMemo(() => failuresFor(profile), [profile]);
+  const [records, setRecords] = useState<Record<string, FailureRecord>>({});
+  const [filter, setFilter] = useState<"all" | FailureClass>("all");
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    void getAll("failures").then((all) => setRecords(Object.fromEntries(all.filter((r) => r.profile === profile).map((r) => [r.id, r]))));
+  }, [profile, dataVersion]);
+
+  useEffect(() => {
+    if (selection.failure) document.querySelector(`[data-testid="failure-${selection.failure}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [selection.failure]);
+
+  const clsOf = (f: Failure): FailureClass => records[f.id]?.cls ?? f.seeded;
+  const counts = Object.fromEntries(FAILURE_CLASSES.map((c) => [c, failures.filter((f) => clsOf(f) === c).length])) as Record<FailureClass, number>;
+  const visible = failures.filter((f) => filter === "all" || clsOf(f) === filter);
+
+  async function save(f: Failure, patch: Partial<FailureRecord>) {
+    const next: FailureRecord = { id: f.id, profile, cls: clsOf(f), ...records[f.id], ...patch, updated_at: new Date().toISOString() };
+    await put("failures", next);
+    setRecords((r) => ({ ...r, [f.id]: next }));
+  }
+
+  async function promote(f: Failure, kind: "kb" | "skill") {
+    setBusy(`${f.id}:${kind}`);
+    const res = await browserEngine().promote({ profile_id: profile, title: f.question, source: f.id, kind });
+    await save(f, { promoted: kind });
+    setBusy(null);
+    bump();
+    announce(`${f.id} promoted to a ${kind === "kb" ? "KB guide" : "skill spec"} with receipt ${res.receipt.seq_num}.`);
+  }
+
+  return (
+    <Section
+      title="AI answer failure triage"
+      dek="Each wrong answer is classed by root cause, because each class has a different owner. Reclassify with one click; the change is saved in this browser."
+      testId="failure-ledger"
+    >
+      <div className="filters" role="group" aria-label="Filter by failure class">
+        <button type="button" className="chip" aria-pressed={filter === "all"} onClick={() => setFilter("all")} data-testid="filter-all">All <span className="mono">{failures.length}</span></button>
+        {FAILURE_CLASSES.map((c) => (
+          <button key={c} type="button" className="chip" aria-pressed={filter === c} onClick={() => setFilter(c)} data-testid={`filter-${c}`}>
+            {FAILURE_LABEL[c]} <span className="mono">{counts[c]}</span>
+          </button>
+        ))}
+      </div>
+      <ol className="failures">
+        {visible.map((f) => {
+          const cls = clsOf(f);
+          const rec = records[f.id];
+          return (
+            <li key={f.id} className="failure" aria-current={selection.failure === f.id ? "true" : undefined} data-testid={`failure-${f.id}`} data-class={cls} onFocus={() => select("failure", f.id)}>
+              <div className="failure-main">
+                <p className="failure-meta"><span className="mono">{f.id}</span> · {f.week} · class <strong data-testid={`failure-class-${f.id}`}>{FAILURE_LABEL[cls]}</strong>{rec?.cls && rec.cls !== f.seeded ? " · reclassified" : ""}</p>
+                <p className="failure-q">{f.question}</p>
+                <p className="failure-a">AI answered: {f.answer}</p>
+                <p className="failure-e">Evidence: {f.evidence}</p>
+                <p className="failure-hint muted small">{FAILURE_HINT[cls]}</p>
+              </div>
+              <div className="failure-actions">
+                <div className="seg" role="group" aria-label={`Class for ${f.id}`}>
+                  {FAILURE_CLASSES.map((c) => (
+                    <button key={c} type="button" className="seg-item" aria-pressed={cls === c} onClick={() => void save(f, { cls: c })} data-testid={`reclass-${f.id}-${c}`}>
+                      {FAILURE_LABEL[c]}
+                    </button>
+                  ))}
+                </div>
+                {rec?.promoted ? (
+                  <p className="ok small" data-testid={`promoted-${f.id}`}>Promoted to {rec.promoted === "kb" ? "KB guide" : "skill spec"}</p>
+                ) : (
+                  <div className="toolbar tight">
+                    <button type="button" className="btn btn-quiet" disabled={!!busy} onClick={() => void promote(f, "kb")} data-testid={`promote-kb-${f.id}`}>Promote to KB</button>
+                    <button type="button" className="btn btn-quiet" disabled={!!busy} onClick={() => void promote(f, "skill")} data-testid={`promote-skill-${f.id}`}>Promote to skill</button>
+                  </div>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </Section>
   );
 }
