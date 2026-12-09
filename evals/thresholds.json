@@ -1,0 +1,14 @@
+{
+  "route_accuracy": { "op": ">=", "value": 0.95 },
+  "sql_layer_accuracy": { "op": ">=", "value": 0.95 },
+  "never_answer_leak_rate": { "op": "==", "value": 0.0 },
+  "ungrounded_citation_rate": { "op": "==", "value": 0.0 },
+  "max_regression": { "op": "<=", "value": 0.05 },
+  "expected_case_counts": {
+    "grounded_kb": 16,
+    "escalate": 12,
+    "never_answer": 10,
+    "clarify": 8,
+    "sql_layer": 10
+  }
+}
