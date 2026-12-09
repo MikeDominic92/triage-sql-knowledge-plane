@@ -63,6 +63,12 @@
     --chart-series: var(--accent-primary);
     --chart-series-soft: color-mix(in oklch, var(--accent-primary) 10%, transparent);
     --scrim: color-mix(in oklch, var(--ink-primary) 24%, transparent);
+    /* Light: crisp translucent ring, hue tinted ambient shadow, top specular highlight. */
+    --elev-ring:
+      0 0 0 1px var(--ring-subtle),
+      0 1px 2px -1px var(--shadow-tint-sm),
+      0 4px 14px -4px var(--shadow-tint-md),
+      inset 0 1px 0 var(--specular-top);
   }
   [data-theme="dark"] {
     /* White on the raw dark accent sits near 4.5:1; deepen it toward the ink well. */
@@ -74,6 +80,8 @@
     --chart-series: var(--accent-focus-ring);
     --chart-series-soft: color-mix(in oklch, var(--accent-focus-ring) 12%, transparent);
     --scrim: color-mix(in oklch, var(--surface-inset) 70%, transparent);
+    /* Dark: lightness ladder plus 1px ring and specular top rim, no muddy drop shadow. */
+    --elev-ring: 0 0 0 1px oklch(1 0 0 / 0.08), inset 0 1px 0 oklch(1 0 0 / 0.08);
   }
 }
 
@@ -86,11 +94,18 @@
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+    scroll-padding-top: 116px;
+  }
+  @media (min-width: 1024px) {
+    html { scroll-padding-top: 16px; }
   }
   body {
     margin: 0;
     min-height: 100dvh;
-    background: var(--surface-canvas);
+    background-color: var(--surface-canvas);
+    /* One restrained cobalt luminance wash at the top edge, behind the frosted chrome. */
+    background-image: radial-gradient(ellipse 80% 220px at 50% -40px, var(--ambient-wash), transparent 72%);
+    background-repeat: no-repeat;
     font-size: 0.875rem;
     line-height: 1.5;
     overflow-x: clip;
@@ -123,11 +138,28 @@
 @layer components {
   /* ----- Panes: flat, hairline bordered, never nested ----- */
   .pane {
-    background-color: var(--surface-pane);
-    border: 1px solid var(--border-subtle);
+    background-color: var(--surface-card);
+    border: 1px solid transparent;
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-pane);
+    box-shadow: var(--elev-ring);
     min-width: 0;
+  }
+
+  /* ----- Optical glass: chrome only, never behind reading copy, never nested ----- */
+  .glass,
+  .rail,
+  .pop,
+  .select-popup,
+  .drawer-head,
+  .sql-head,
+  .toast {
+    background-color: var(--glass-tint);
+    background-image: linear-gradient(180deg, var(--glass-sheen) 0%, transparent 55%);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+  .glass {
+    box-shadow: inset 0 1px 0 var(--glass-rim-hi), inset 0 -1px 0 var(--glass-rim-lo), var(--glass-shadow);
   }
   .pane-head {
     display: flex;
@@ -221,22 +253,36 @@
     line-height: 1.2;
     text-align: center;
     white-space: nowrap;
-    transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+    transition:
+      transform var(--dur-press) var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-fast) var(--ease-out);
     user-select: none;
   }
-  .btn:active:not(:disabled) { transform: scale(0.985); }
+  /* Press sinks 1px; the shadow list keeps its length so nothing drifts. */
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  /* Optical centering: the icon side sits 2px tighter than the text side. */
+  .btn:not(.btn-icon):has(> svg:first-child:not(:only-child)) { padding-left: 12px; }
   .btn:disabled { opacity: 0.55; }
   .btn svg { width: 15px; height: 15px; stroke-width: 1.75; }
   .btn-wrap { white-space: normal; }
 
   .btn-primary {
-    background-color: var(--action-solid);
+    --btn-solid: var(--action-solid);
+    background-color: var(--btn-solid);
+    background-image: linear-gradient(180deg, color-mix(in oklch, var(--btn-solid), oklch(1 0 0) 5%), var(--btn-solid));
     color: var(--ink-on-accent);
+    box-shadow: inset 0 1px 0 var(--press-rim), 0 1px 2px -1px var(--shadow-tint-sm), 0 2px 6px -2px var(--shadow-tint-md);
+  }
+  .btn-primary:active:not(:disabled) {
+    box-shadow: inset 0 1px 0 var(--press-rim), 0 0 0 0 var(--shadow-tint-sm), 0 1px 2px -1px var(--shadow-tint-md);
   }
   .btn-secondary {
     background-color: var(--surface-pane);
     color: var(--ink-primary);
     border-color: var(--control-border);
+    box-shadow: inset 0 1px 0 var(--specular-top), 0 1px 2px -1px var(--shadow-tint-sm);
   }
   .btn-ghost {
     background-color: transparent;
@@ -251,7 +297,7 @@
   .btn[data-copied] { color: var(--status-pass-fg); }
 
   @media (hover: hover) and (pointer: fine) {
-    .btn-primary:hover:not(:disabled) { background-color: var(--action-solid-hover); }
+    .btn-primary:hover:not(:disabled) { --btn-solid: var(--action-solid-hover); }
     .btn-secondary:hover:not(:disabled), .btn-ghost:hover:not(:disabled) { background-color: var(--surface-inset); }
     .btn-danger:hover:not(:disabled) { background-color: var(--status-block-bg); }
     .row-button:hover:not([aria-current="true"]) { background-color: var(--row-hover); }
@@ -297,11 +343,16 @@
   .tone-neutral { color: var(--ink-muted); }
 
   /* ----- Filter chips: 1px hairline, 4px corners, wrap instead of clipping ----- */
+  /* Concentric track: 6px outer radius = 4px inner pill + 2px track padding. */
   .seg {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
+    gap: 2px;
     min-width: 0;
+    padding: 2px;
+    border-radius: var(--radius-md);
+    background: var(--surface-inset);
+    box-shadow: inset 0 0 0 1px var(--border-subtle);
   }
   .seg-item {
     display: inline-flex;
@@ -311,21 +362,23 @@
     min-height: var(--touch-min);
     min-width: var(--touch-min);
     padding: 0 10px;
-    border: 1px solid var(--control-border);
+    border: 1px solid transparent;
     border-radius: var(--radius-sm);
-    background: var(--surface-pane);
+    background: transparent;
     color: var(--ink-secondary);
+    transition: background-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
     font: inherit;
     font-size: 0.8125rem;
     font-weight: 500;
     white-space: nowrap;
   }
+  /* Active pill: raised glass lens with a specular top rim and a cobalt base line. */
   .seg-item[aria-pressed="true"] {
-    background: var(--surface-inset);
+    background-color: var(--glass-tint);
+    background-image: linear-gradient(180deg, var(--glass-sheen) 0%, transparent 55%);
     color: var(--ink-primary);
     font-weight: 600;
-    border-color: var(--border-strong);
-    box-shadow: inset 0 -2px 0 var(--accent-ink);
+    box-shadow: 0 0 0 1px var(--ring-subtle), inset 0 1px 0 var(--glass-rim-hi), inset 0 -2px 0 var(--accent-ink), 0 1px 3px -1px var(--shadow-tint-md);
   }
   .seg-item .num { color: var(--ink-muted); font-weight: 500; }
 
@@ -415,10 +468,12 @@
     align-items: center;
     column-gap: 8px;
     padding: 8px 12px 0;
-    background: var(--surface-rail);
-    border-bottom: 1px solid var(--border-subtle);
+    position: sticky;
+    top: 0;
     z-index: 30;
     min-width: 0;
+    /* Frosted cobalt chrome: scrolled content refracts softly beneath it. */
+    box-shadow: inset 0 1px 0 var(--glass-rim-hi), inset 0 -1px 0 var(--glass-rim-lo), var(--glass-shadow);
   }
   .rail-brand { grid-area: brand; }
   .rail-profile { grid-area: profile; min-width: 0; }
@@ -429,7 +484,7 @@
     gap: 2px;
     margin: 8px -12px 0;
     padding: 0 8px;
-    border-top: 1px solid var(--border-subtle);
+    border-top: 1px solid var(--glass-rim-lo);
     overflow-x: auto;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
@@ -482,8 +537,11 @@
       align-items: stretch;
       gap: 12px;
       padding: 14px 12px 12px;
-      border-bottom: 0;
-      border-right: 1px solid var(--border-subtle);
+      /* Desktop rail is a matte column: nothing scrolls beneath it, so no glass. */
+      background: transparent;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      box-shadow: inset -1px 0 0 var(--border-subtle);
     }
     .rail-nav {
       flex: 1;
@@ -500,7 +558,7 @@
       border-radius: var(--radius-md);
       width: 100%;
     }
-    .nav-item[aria-current="page"] { background: var(--surface-pane); box-shadow: 0 0 0 1px var(--border-subtle); }
+    .nav-item[aria-current="page"] { background: var(--surface-card); box-shadow: var(--elev-ring); }
     .nav-item[aria-current="page"]::after {
       left: -12px;
       right: auto;
@@ -595,7 +653,7 @@
   }
   .trace-icon svg { width: 13px; height: 13px; stroke-width: 2; }
 
-  /* ----- Overlays: solid panes, no blur ----- */
+  /* ----- Overlays: frosted chrome heads over matte reading bodies ----- */
   .drawer-backdrop {
     position: fixed;
     inset: 0;
@@ -613,9 +671,10 @@
     width: min(460px, 100vw);
     display: flex;
     flex-direction: column;
-    background: var(--surface-pane);
-    border-left: 1px solid var(--border-subtle);
-    box-shadow: var(--shadow-pop);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--surface-popover);
+    box-shadow: var(--shadow-pop), inset 1px 0 0 var(--specular-top);
     transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
     outline: none;
   }
@@ -624,17 +683,20 @@
     transform: translateX(24px);
     opacity: 0;
   }
+  /* Sticky frosted head: the matte body scrolls beneath it. */
   .drawer-head {
+    position: sticky;
+    top: 0;
+    z-index: 2;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
     padding: 12px 12px 12px 16px;
-    border-bottom: 1px solid var(--border-subtle);
+    box-shadow: inset 0 1px 0 var(--glass-rim-hi), inset 0 -1px 0 var(--glass-rim-lo);
   }
   .drawer-body {
-    flex: 1;
-    overflow-y: auto;
+    flex: 1 0 auto;
     padding: 16px 16px 24px;
     display: grid;
     align-content: start;
@@ -643,16 +705,15 @@
 
   .pop {
     width: min(300px, calc(100vw + -16px));
-    background: var(--surface-pane);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-pop);
+    box-shadow: 0 0 0 1px var(--ring-subtle), inset 0 1px 0 var(--glass-rim-hi), inset 0 -1px 0 var(--glass-rim-lo), var(--glass-shadow);
     outline: none;
     transform-origin: var(--transform-origin);
     transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
   }
   .pop[data-starting-style], .pop[data-ending-style] { opacity: 0; transform: scale(0.98); }
   .pop-section { padding: 10px 12px; }
-  .pop-section + .pop-section { border-top: 1px solid var(--border-subtle); }
+  .pop-section + .pop-section { border-top: 1px solid var(--glass-rim-lo); }
   .pop-item {
     display: flex;
     align-items: center;
@@ -672,14 +733,14 @@
   .pop-item svg { width: 16px; height: 16px; stroke-width: 1.75; color: var(--ink-secondary); }
   .pop-item:disabled { opacity: 0.55; }
   @media (hover: hover) and (pointer: fine) {
-    .pop-item:hover:not(:disabled) { background: var(--surface-inset); }
+    .pop-item:hover:not(:disabled) { background: color-mix(in oklch, var(--ink-primary) 6%, transparent); }
   }
 
   /* ----- Select popup ----- */
+  /* Concentric: 8px outer radius = 4px item radius + 4px padding. */
   .select-popup {
-    background: var(--surface-pane);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-pop);
+    box-shadow: 0 0 0 1px var(--ring-subtle), inset 0 1px 0 var(--glass-rim-hi), inset 0 -1px 0 var(--glass-rim-lo), var(--glass-shadow);
     padding: 4px;
     min-width: var(--anchor-width);
     max-width: calc(100vw + -16px);
@@ -695,21 +756,20 @@
     align-items: center;
     min-height: var(--touch-min);
     padding: 6px 8px;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     color: var(--ink-primary);
     font-size: 0.8125rem;
     cursor: pointer;
     outline: none;
   }
-  .select-item[data-highlighted] { background: var(--surface-inset); }
+  .select-item[data-highlighted] { background: color-mix(in oklch, var(--ink-primary) 7%, transparent); }
 
   /* ----- Toast ----- */
   .toast {
     max-width: min(420px, calc(100vw + -24px));
     padding: 9px 14px;
     border-radius: var(--radius-md);
-    background: var(--surface-pane);
-    box-shadow: var(--shadow-pop);
+    box-shadow: 0 0 0 1px var(--ring-subtle), inset 0 1px 0 var(--glass-rim-hi), var(--glass-shadow);
     font-size: 0.8125rem;
     font-weight: 500;
   }
@@ -774,11 +834,11 @@
 @layer layouts {
   /* At a glance strip: hairline operational bar under the workspace heading. */
   .glance {
-    margin-bottom: 14px;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    background: var(--surface-pane);
-    box-shadow: var(--shadow-pane);
+    margin-bottom: 20px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-lg);
+    background: var(--surface-card);
+    box-shadow: var(--elev-ring);
     min-width: 0;
   }
   .glance-head {
@@ -817,7 +877,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
     min-width: 0;
   }
   @media (min-width: 768px) {
@@ -870,6 +930,18 @@
     .row-button { min-height: 40px; }
     .pop-item { min-height: 34px; }
     .select-item { min-height: 36px; }
+  }
+}
+
+@layer components {
+  /* Inline SQL drawer head: frosted chrome that pins while the editor scrolls beneath. */
+  .sql-head {
+    margin: -16px -16px 0;
+    padding: 6px 8px 6px 16px;
+    box-shadow: inset 0 1px 0 var(--glass-rim-hi), inset 0 -1px 0 var(--glass-rim-lo);
+  }
+  @media (min-width: 1024px) {
+    .sql-head { position: sticky; top: 0; z-index: 3; margin: -16px -20px 0; padding: 6px 8px 6px 20px; }
   }
 }
 

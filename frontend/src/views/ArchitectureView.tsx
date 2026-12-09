@@ -353,7 +353,7 @@ export function ArchitectureCard({ capture = false }: { capture?: boolean }) {
           )}
         </ul>
         {capture && (
-          <p className="mt-auto pt-4 text-sm text-ink-2">React 19, Vite 8, TypeScript strict, FastAPI, PostgreSQL 16 with pgvector, SQLite zero key mode. Synthetic data only.</p>
+          <p className="mt-auto pt-4 text-sm text-ink-2">React 19, Vite 8, TypeScript strict, FastAPI, PostgreSQL 16 with pgvector, SQLite zero key mode.</p>
         )}
       </section>
     </div>

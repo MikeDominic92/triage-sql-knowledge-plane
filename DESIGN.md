@@ -2,15 +2,16 @@
 
 ## 1. Design Read: Precision Split-Pane Workbench
 
-ResolveGraph is a daily operator tool, not a landing page. The visual reference is a **Linear plus Metabase precision workbench**: a quiet left workspace rail, flat white panes divided by 1px hairlines, monospaced identifiers, and dense but legible diagnostic tables. Structure comes from hairlines and alignment, never from shadows, gradients, or stacked rounded boxes.
+ResolveGraph is a daily operator tool, not a landing page. The visual reference is a **Linear plus Metabase precision workbench**: a quiet left workspace rail, flat white panes divided by 1px hairlines, monospaced identifiers, and dense but legible diagnostic tables. Structure comes from hairlines and alignment, never from heavy shadows, decorative gradients, or stacked rounded boxes. Depth is optical and restrained: a crisp translucent ring with a cobalt tinted ambient shadow on panes, and frosted glass only on chrome.
 
 **Explicit Anti-Slop Bans (`REFLEX = 0`):**
 * Zero warm cream or porcelain canvases. The canvas is cool zinc in light mode and graphite in dark mode.
 * Zero rounded cards nested inside rounded cards. A pane holds rows divided by hairlines, not more cards.
 * Zero eyebrow text above page titles. Each view gets ONE title and at most ONE single-line subtitle.
-* Zero rounded pill clouds. Filters are rectangular segmented tabs (`4px` corners, `1px` borders). Badges use `4px` corners.
+* Zero rounded pill clouds. Filters are a concentric segmented track (`6px` outer, `2px` padding, `4px` inner pills). Badges use `4px` corners.
 * Zero demo chrome in the primary layout. Tour, eval proof, reset, connection mode, and seed live inside the single `Lab & Evals` popover.
-* Zero decorative glows, hero gradients, glass blur behind content, or emoji.
+* Zero decorative glows, hero gradients, or emoji. One ambient cobalt wash at the top edge of the canvas is the only gradient on the page background.
+* **Glass is chrome, reading stays matte.** `backdrop-filter` never sits behind ticket bodies, tables, SQL editors, logs, forms, or dense reading panels, and glass never stacks inside glass.
 * Zero punctuation dashes (`—`, `–`, ` - `) in visible UI copy.
 * Zero unmapped raw hex colors in `frontend/src/**`. Every color resolves to a token in `tokens.json` and `frontend/src/styles/tokens.css`.
 
@@ -54,8 +55,42 @@ Status pairs (`--status-pass-*`, `--status-warn-*`, `--status-block-*`) keep for
 1. **Panes** (`.pane`): `--surface-pane`, `1px --border-subtle`, `--radius-lg` (8px), no drop shadow in light mode, a `1px` inset top rim in dark mode. A pane header is separated from its body by a hairline, never by a nested box.
 2. **Insets** (`.inset`): recessed `--surface-inset` wells for SQL editors, hashes, and evidence. Insets never contain other insets.
 3. **Rows** (`.row`): list items inside a pane are divided by `border-bottom: 1px --border-subtle`. No per row rounding, no per row shadow.
-4. **Popovers and drawers**: solid `--surface-pane` with `--shadow-pop`. No backdrop blur anywhere.
-5. **Solid primary actions** (`.btn-primary`): `--action-solid` cobalt with `>= 4.5:1` label contrast and `scale(0.985)` press feedback.
+4. **Popovers and drawers**: the `Lab & Evals` popover, select menus, and toasts are frosted glass. Drawers (`Test Ticket`, `Guided Tour`, `Eval Suite`) have a sticky frosted head over a matte `--surface-popover` body that scrolls beneath it.
+5. **Solid primary actions** (`.btn-primary`): `--action-solid` cobalt with `>= 4.5:1` label contrast, a top inner rim (`inset 0 1px 0 --press-rim`), a 5% brighter top tone via `color-mix`, and a `translateY(1px)` press in `90ms` with a constant length shadow list. Never `scale()` on wide buttons.
+6. **Leading icon buttons** tighten the icon side padding by `2px` versus the text side so icon and label read optically centered.
+
+### 3.1 Optical Glass (chrome layer only)
+
+Glass applies to exactly these surfaces, all through ONE shared material rule in `app.css`:
+
+| Surface | Where |
+| --- | --- |
+| Top bar (`.rail` below `1024px`) | sticky frosted cobalt chrome; the desktop rail stays a matte column |
+| `Lab & Evals` popover (`.pop`), select menus, toast | floating chrome |
+| Drawer heads (`.drawer-head`) | `Test Ticket`, `Guided Tour`, `Eval Suite`; body stays matte |
+| Inline SQL head (`.sql-head`) | pins at `>= 1024px` while the editor scrolls beneath |
+| Active segmented pill | tint, sheen, and rim only (no blur: nothing scrolls behind it) |
+
+Stack, per theme:
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| `--glass-tint` | `oklch(0.982 0.006 252 / 0.82)` | `oklch(0.178 0.012 258 / 0.78)` |
+| `--glass-blur` | `blur(16px) saturate(175%)` | same |
+| `--glass-rim-hi` (Fresnel top edge) | `oklch(1 0 0 / 0.78)` | `oklch(1 0 0 / 0.1)` |
+| `--glass-rim-lo` | `oklch(0.455 0.06 252 / 0.12)` | `oklch(0 0 0 / 0.32)` |
+| `--glass-sheen` (`linear-gradient(180deg, sheen 0%, transparent 55%)`) | `oklch(1 0 0 / 0.24)` | `oklch(1 0 0 / 0.06)` |
+| `--glass-shadow` | cobalt tinted, never pure black | ring plus deep shadow |
+| `--ambient-wash` (`radial-gradient(ellipse 80% 220px at 50% -40px, wash, transparent 72%)` on `body`) | cobalt `5%` | cobalt `6%` |
+| `--surface-chrome-solid` (fallback) | `oklch(0.985 0.002 255)` | `oklch(0.175 0.009 260)` |
+
+Tint alpha keeps every label on glass above `4.5:1` over any scrolled content. Under `prefers-reduced-transparency: reduce` and `prefers-contrast: more`, every glass surface swaps to opaque `--surface-chrome-solid` with `backdrop-filter: none`.
+
+### 3.2 Elevation
+
+* **Light:** `--elev-ring` = `0 0 0 1px --ring-subtle, 0 1px 2px -1px --shadow-tint-sm, 0 4px 14px -4px --shadow-tint-md, inset 0 1px 0 --specular-top`. Panes, the At a glance strip, and the active desktop nav item use it; the pane border is transparent so nothing shifts.
+* **Dark:** OKLCH lightness ladder (`--surface-canvas`, `--surface-card` about `+3%`, `--surface-popover` `+6%` via `color-mix(in oklch, canvas, white 7%)`) with `0 0 0 1px oklch(1 0 0 / 0.08), inset 0 1px 0 oklch(1 0 0 / 0.08)` and no drop shadow.
+* **Concentric radii:** `outer = inner + padding`. Segment track `6 = 4 + 2`; select menu `8 = 4 + 4`.
 
 **Geometry:** `--radius-sm: 4px` (badges, segmented tabs, inputs inside dense rows), `--radius-md: 6px` (buttons, inputs, insets), `--radius-lg: 8px` (panes, popovers). No radius above 8px except the round status dot.
 
@@ -90,4 +125,5 @@ Status pairs (`--status-pass-*`, `--status-warn-*`, `--status-block-*`) keep for
 * **Touch targets:** `>= 44x44px` for every control below `1024px`. Dense `32px` controls are allowed only at `>= 1024px` with a fine pointer layout.
 * **Zero horizontal overflow** at `320x728`, `390x844`, `768x1024`, and `1440x900` in both themes across all 4 company presets, and zero header controls clipped at the right edge.
 * **Focus:** visible `2px` `--accent-focus-ring` outline with `2px` offset; Escape closes every overlay; logical tab order.
-* **Motion:** `transform` and `opacity` only, `<= 180ms` `cubic-bezier(0.23, 1, 0.32, 1)` on overlays, `0ms` on navigation and SQL actions, hover gated behind `(hover: hover) and (pointer: fine)`, full `prefers-reduced-motion` override.
+* **Motion:** interruptible CSS transitions on `transform, opacity, box-shadow, background-color, border-color` only (never `transition: all`), `140ms` to `180ms` `cubic-bezier(0.23, 1, 0.32, 1)`, `90ms` press, `0ms` on navigation and SQL actions, hover gated behind `(hover: hover) and (pointer: fine)`, full `prefers-reduced-motion` override.
+* **Spacing rhythm:** `>= 20px` between major groups, `6px` to `12px` inside related controls.

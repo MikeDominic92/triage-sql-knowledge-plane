@@ -414,7 +414,7 @@ function InlineSql({ layer, ticketKey, onClose, onResult }: { layer: Layer; tick
 
   return (
     <section id="inline-sql" className="border-t border-line bg-inset px-4 py-4 lg:px-5" aria-labelledby="inline-sql-title" data-testid="inline-sql">
-      <div className="flex items-center justify-between gap-2">
+      <div className="sql-head flex items-center justify-between gap-2">
         <h3 id="inline-sql-title" className="flex min-w-0 items-center gap-2 text-sm font-semibold">
           <Database width={15} height={15} className="text-accent-ink" aria-hidden />
           Data check <span className="hash truncate text-xs font-normal text-ink-2">{ticketKey}</span>
@@ -426,7 +426,7 @@ function InlineSql({ layer, ticketKey, onClose, onResult }: { layer: Layer; tick
           </button>
         </div>
       </div>
-      <p className="prose-read mt-1 max-w-none text-sm text-ink-2">
+      <p className="prose-read mt-3 max-w-none text-sm text-ink-2">
         {preset ? <><span className="font-medium text-ink">{preset.title}.</span> {preset.description}</> : "Loading the diagnostic preset for this ticket."}
       </p>
       {presets.error && <div className="mt-3"><ErrorNote message={presets.error} /></div>}
