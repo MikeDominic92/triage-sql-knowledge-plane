@@ -42,6 +42,11 @@ def _jsonable(value: Any) -> Any:
 
 def sqlite_path_from_url(url: str) -> Path:
     raw = url.split("sqlite:///", 1)[1] if url.startswith("sqlite:///") else url
+    # sqlite:////abs and sqlite://///abs both mean an absolute path; POSIX keeps
+    # a leading "//" verbatim, which later breaks file: URIs ("//home" parses
+    # as a URI authority), so collapse any run of leading slashes to one.
+    if raw.startswith("//"):
+        raw = "/" + raw.lstrip("/")
     path = Path(raw)
     if not path.is_absolute():
         path = (REPO_ROOT / path).resolve()
@@ -175,7 +180,8 @@ class Database:
         """Execute an already validated SELECT on a read-only connection."""
         started = time.perf_counter()
         if self.engine == "sqlite":
-            uri = f"file:{quote(str(self.path))}?mode=ro"
+            # file:///abs/path keeps the authority empty no matter how the path is spelled.
+            uri = f"file://{quote(self.path.as_posix())}?mode=ro"
             conn = sqlite3.connect(uri, uri=True, timeout=2, check_same_thread=False)
             deadline = started + timeout_ms / 1000.0
             conn.set_progress_handler(lambda: 1 if time.perf_counter() > deadline else 0, 2000)

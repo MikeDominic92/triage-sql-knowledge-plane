@@ -1,7 +1,7 @@
 import { MockEngine } from "./mockFallback";
 import type {
   ApiMode, DecideResponse, Decision, EvalSummary, Health, KbBacklog, LintResult, ProfileId, ProfilesResponse,
-  PromoteResponse, ReceiptsVerify, ResetResponse, SkillDraft, SqlBlocked, SqlPreset, SqlResult, Ticket, TriageRun,
+  PromoteResponse, ReceiptsVerify, ResetResponse, SkillDraft, SkillRecord, SqlBlocked, SqlPreset, SqlResult, Ticket, TriageRun,
   WeeklyOps,
 } from "./types";
 
@@ -60,21 +60,40 @@ async function http<T>(path: string, init?: RequestInit & { timeoutMs?: number }
 const post = <T>(path: string, data: unknown) => http<T>(path, { method: "POST", body: JSON.stringify(data) });
 const q = (profile: ProfileId) => `?profile=${encodeURIComponent(profile)}`;
 
-/** Pull a readable reason from FastAPI style 400 payloads ({detail: string | {reason}}). */
-function blockedFrom(err: ApiError): SqlBlocked {
-  const body = err.body as { detail?: unknown } | undefined;
-  const detail = body?.detail;
+const WRITE_KEYWORD = /\b(DROP|DELETE|INSERT|UPDATE|ALTER|CREATE|TRUNCATE|ATTACH|DETACH|PRAGMA|REPLACE|COPY|GRANT|REVOKE|EXEC|VACUUM)\b/i;
+
+/** First keyword of the statement itself, skipping leading comments, when it is a write. */
+function leadingWriteKeyword(sql: string): string | undefined {
+  const head = sql.replace(/^(?:\s+|--[^\n]*(?:\n|$)|\/\*[\s\S]*?\*\/)*/, "");
+  const first = /^([A-Za-z]+)/.exec(head)?.[1];
+  return first && WRITE_KEYWORD.test(first) ? first.toUpperCase() : undefined;
+}
+
+/**
+ * Pull a readable reason from sandbox 400 payloads. The live API answers
+ * `{ detail: string, code, blocked }`; older shapes nest `{ reason, blocked_keyword }`
+ * under detail. When the payload does not name the keyword, take it from the
+ * statement that was submitted.
+ */
+function blockedFrom(err: ApiError, sql: string): SqlBlocked {
+  const body = (err.body && typeof err.body === "object" ? err.body : {}) as Record<string, unknown>;
+  const detail = body.detail;
   if (detail && typeof detail === "object") {
     const d = detail as Record<string, unknown>;
     return {
       status: err.status,
-      error: String(d.error ?? "sql_write_blocked"),
+      error: String(d.error ?? d.code ?? body.code ?? "sql_write_blocked"),
       reason: String(d.reason ?? d.message ?? err.message),
-      blocked_keyword: typeof d.blocked_keyword === "string" ? d.blocked_keyword : undefined,
+      blocked_keyword: typeof d.blocked_keyword === "string" ? d.blocked_keyword : leadingWriteKeyword(sql),
     };
   }
-  const kw = /\b(DROP|DELETE|INSERT|UPDATE|ALTER|CREATE|TRUNCATE|ATTACH|PRAGMA|REPLACE|COPY|GRANT|REVOKE|EXEC)\b/i.exec(err.message)?.[1];
-  return { status: err.status, error: "sql_write_blocked", reason: err.message, blocked_keyword: kw?.toUpperCase() };
+  const kw = WRITE_KEYWORD.exec(err.message)?.[1]?.toUpperCase() ?? leadingWriteKeyword(sql);
+  return {
+    status: err.status,
+    error: typeof body.code === "string" ? body.code : "sql_write_blocked",
+    reason: err.message,
+    blocked_keyword: kw,
+  };
 }
 
 // Tolerant readers for live payloads: Track 1 may emit dicts where the UI
@@ -136,12 +155,61 @@ export function normalizeWeekly(raw: unknown): WeeklyOps {
   };
 }
 
+const LINT_FIELD_LABEL: Record<string, string> = {
+  owner: "Owner",
+  version: "Version",
+  last_verified: "Last verified",
+  content: "Content",
+  title: "Title",
+};
+
+/**
+ * One human readable line for a lint issue. The live linter emits
+ * `{ code, field, message }` objects; the static engine emits plain strings.
+ * Objects render as "<Field>: <message>" so the field is always named.
+ */
+export function lintMessage(issue: unknown): string {
+  if (typeof issue === "string") return issue;
+  if (issue && typeof issue === "object") {
+    const o = issue as Loose;
+    const field = typeof o.field === "string" ? o.field : "";
+    const label = LINT_FIELD_LABEL[field] ?? (field ? field.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : "");
+    const message = typeof o.message === "string" && o.message.trim() ? o.message.trim() : typeof o.code === "string" ? o.code.replace(/_/g, " ") : "";
+    if (!message) return label || JSON.stringify(issue);
+    return label && !message.toLowerCase().replace(/_/g, " ").startsWith(label.toLowerCase()) ? `${label}: ${message}` : message;
+  }
+  return issue === null || issue === undefined ? "" : String(issue);
+}
+
+const lintList = (v: unknown): string[] => (Array.isArray(v) ? v.map(lintMessage).filter(Boolean) : []);
+
+// Live rows say "passed" / "failed"; the UI contract is "pass" / "fail" / "pending".
+const LINT_STATUS: Record<string, SkillRecord["lint_status"]> = { pass: "pass", passed: "pass", fail: "fail", failed: "fail" };
+
+const normalizeSkill = (s: SkillRecord): SkillRecord => ({
+  ...s,
+  lint_status: LINT_STATUS[String(s.lint_status).toLowerCase()] ?? "pending",
+  ...(s.lint_errors === undefined ? {} : { lint_errors: lintList(s.lint_errors) }),
+});
+
+export function normalizeLint(raw: unknown): LintResult {
+  const r = (raw ?? {}) as Loose;
+  const errors = lintList(r.errors);
+  const saved = r.saved_item && typeof r.saved_item === "object" ? normalizeSkill(r.saved_item as SkillRecord) : null;
+  return {
+    passed: typeof r.passed === "boolean" ? r.passed : errors.length === 0,
+    errors,
+    warnings: lintList(r.warnings),
+    saved_item: saved,
+  };
+}
+
 export function normalizeBacklog(raw: unknown): KbBacklog {
   const r = (raw ?? {}) as Partial<KbBacklog>;
   return {
     articles: Array.isArray(r.articles) ? r.articles : [],
     backlog: Array.isArray(r.backlog) ? r.backlog : [],
-    skills: Array.isArray(r.skills) ? r.skills : [],
+    skills: Array.isArray(r.skills) ? r.skills.map(normalizeSkill) : [],
     release_manifests: Array.isArray(r.release_manifests) ? r.release_manifests.map((m) => ({ ...m, items: Array.isArray(m.items) ? m.items : [] })) : [],
   };
 }
@@ -169,13 +237,13 @@ class LiveApi implements Api {
     try {
       return { ok: true, result: await post<SqlResult>("/api/sql/query", { profile_id: p, sql }) };
     } catch (e) {
-      if (e instanceof ApiError && e.status >= 400 && e.status < 500) return { ok: false, blocked: blockedFrom(e) };
+      if (e instanceof ApiError && e.status >= 400 && e.status < 500) return { ok: false, blocked: blockedFrom(e, sql) };
       throw e;
     }
   };
   weekly = async (p: ProfileId) => normalizeWeekly(await http<unknown>(`/api/ops/weekly${q(p)}`));
   kbBacklog = async (p: ProfileId) => normalizeBacklog(await http<unknown>(`/api/kb/backlog${q(p)}`));
-  lint = (d: SkillDraft) => post<LintResult>("/api/skills/lint", d);
+  lint = async (d: SkillDraft) => normalizeLint(await post<unknown>("/api/skills/lint", d));
   promote = (input: Parameters<Api["promote"]>[0]) => post<PromoteResponse>("/api/kb/promote", input);
   evals = async () => normalizeEvals(await http<unknown>("/api/evals/latest"));
 }

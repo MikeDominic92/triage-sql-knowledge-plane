@@ -15,21 +15,55 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SHOTS = path.join(HERE, "screenshots");
 const ARCH_CARD_OUT = process.env.ARCH_CARD_OUT ?? path.join(HERE, "..", "docs", "architecture-card.png");
 
+// Titles are the canonical labels from profiles/*.json. Ticket keys differ by
+// mode (live seed AF-2044, static demo AFR-1041), so each profile accepts its
+// own two prefixes and nothing else.
 const PROFILES = [
-  { id: "afresh-supply-chain-sql", title: "Afresh supply chain SQL", key: "AFR-" },
-  { id: "circana-ai-skills-desk", title: "Circana AI skills desk", key: "CIR-" },
-  { id: "15five-ai-support-ops", title: "15Five AI support ops", key: "FIV-" },
-  { id: "linear-async-support", title: "Linear async support", key: "LIN-" },
+  { id: "afresh-supply-chain-sql", title: "Fresh Grocery Supply Chain", key: /\b(?:AF|AFR)-\d+/ },
+  { id: "circana-ai-skills-desk", title: "Enterprise AI Skills Desk", key: /\b(?:CI|CIR)-\d+/ },
+  { id: "15five-ai-support-ops", title: "HR SaaS AI Support Ops", key: /\b(?:FF|FIV)-\d+/ },
+  { id: "linear-async-support", title: "Async Developer Product Support", key: /\b(?:LN|LIN)-\d+/ },
 ] as const;
 
 const VIEWS = ["triage", "sql", "ops", "knowledge", "architecture"] as const;
 
-const test = base.extend<FlagshipOptions & { errors: string[] }>({
+/**
+ * A console error the test deliberately provokes. Each registration absorbs
+ * exactly `times` matching messages; anything else still fails the test.
+ */
+interface ExpectedConsoleError {
+  status: number;
+  path: string;
+  times?: number;
+}
+
+interface ConsoleLog {
+  errors: string[];
+  expected: Array<Required<ExpectedConsoleError>>;
+}
+
+const test = base.extend<
+  FlagshipOptions & { consoleLog: ConsoleLog; errors: string[]; expectConsoleError: (e: ExpectedConsoleError) => void }
+>({
   theme: ["light", { option: true }],
-  errors: async ({ page, theme }, use) => {
-    const errors: string[] = [];
+  consoleLog: async ({ page, theme }, use) => {
+    const log: ConsoleLog = { errors: [], expected: [] };
+    const { errors, expected } = log;
     page.on("console", (msg) => {
-      if (msg.type() === "error") errors.push(`console: ${msg.text()}`);
+      if (msg.type() !== "error") return;
+      const text = msg.text();
+      const url = msg.location().url ?? "";
+      // Chromium logs every non-2xx fetch as "Failed to load resource: the
+      // server responded with a status of N". Only absorb the exact status on
+      // the exact endpoint the test registered, and only as many times as asked.
+      const hit = expected.find(
+        (e) => e.times > 0 && text.includes(`status of ${e.status}`) && (url.includes(e.path) || text.includes(e.path)),
+      );
+      if (hit) {
+        hit.times -= 1;
+        return;
+      }
+      errors.push(`console: ${text}${url ? ` (${url})` : ""}`);
     });
     page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
     await page.addInitScript((t) => {
@@ -39,10 +73,23 @@ const test = base.extend<FlagshipOptions & { errors: string[] }>({
         /* ignore */
       }
     }, theme);
-    await use(errors);
+    await use(log);
     expect(errors, "console and page errors").toEqual([]);
   },
+  errors: async ({ consoleLog }, use) => {
+    await use(consoleLog.errors);
+  },
+  expectConsoleError: async ({ consoleLog }, use) => {
+    await use((e) => consoleLog.expected.push({ times: 1, ...e }));
+  },
 });
+
+/** Sequence number shown as "Audit receipt #N" on the receipt card. */
+async function receiptSeq(page: Page): Promise<number> {
+  const text = (await page.getByTestId("receipt-card").textContent()) ?? "";
+  const m = /#(\d+)/.exec(text);
+  return m ? Number(m[1]) : Number.NaN;
+}
 
 const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1440) <= 390;
 
@@ -208,11 +255,11 @@ test.describe("ResolveGraph flagship", () => {
     }
     // Deep link loads the preset directly.
     await page.goto("/?profile=linear-async-support&view=sql");
-    await expect(page.getByTestId("profile-title")).toHaveText("Linear async support");
+    await expect(page.getByTestId("profile-title")).toHaveText("Async Developer Product Support");
     await expect(page.getByTestId("panel-sql")).toBeVisible();
   });
 
-  test("SQL lab runs a read only query and deterministically rejects DROP TABLE", async ({ page, errors }) => {
+  test("SQL lab runs a read only query and deterministically rejects DROP TABLE", async ({ page, errors, expectConsoleError }) => {
     void errors;
     await open(page, "profile=afresh-supply-chain-sql&view=sql");
     await expect(page.getByTestId("sql-editor")).toHaveValue(/^WITH /);
@@ -221,11 +268,15 @@ test.describe("ResolveGraph flagship", () => {
     expect(Number(await page.getByTestId("sql-row-count").textContent())).toBeGreaterThan(0);
     await expect(page.getByTestId("fault-attribution")).toContainText("Upstream Data");
 
-    await page.getByTestId("preset-orphan").click();
+    // Live preset id is orphan_rows, the static engine calls it orphan.
+    await page.locator('[data-testid="preset-orphan"], [data-testid="preset-orphan_rows"]').click();
     await page.getByTestId("run-sql").click();
     await expect(page.getByTestId("sql-result")).toBeVisible();
     expect(Number(await page.getByTestId("sql-row-count").textContent())).toBeGreaterThan(0);
 
+    // The live AST sandbox answers DROP TABLE with HTTP 400 by design, and
+    // Chromium logs that response as a console error. Absorb exactly that one.
+    expectConsoleError({ status: 400, path: "/api/sql/query" });
     await page.getByTestId("test-write-block").click();
     const blocked = page.getByTestId("sql-blocked");
     await expect(blocked).toBeVisible();
@@ -245,10 +296,14 @@ test.describe("ResolveGraph flagship", () => {
     const hash = page.getByTestId("receipt-hash");
     await expect(hash).toHaveText(/^[0-9a-f]{64}$/);
     await expect(page.getByTestId("chain-badge")).toContainText("Chain verified");
+    const seq1 = await receiptSeq(page);
+    expect(seq1, "receipt #N on decision 1").toBeGreaterThan(0);
 
     await page.getByTestId("ticket-row").nth(2).click();
     await page.getByTestId("reject").click();
-    await expect(page.getByTestId("receipt-card")).toContainText("#2");
+    // The live backend starts with seeded receipts and parallel workers append
+    // to the same chain, so only strict growth is deterministic.
+    await expect.poll(() => receiptSeq(page)).toBeGreaterThan(seq1);
     await expect(page.getByTestId("chain-badge")).toContainText("Chain verified");
   });
 
@@ -258,9 +313,9 @@ test.describe("ResolveGraph flagship", () => {
     await page.getByTestId("run-lint").click();
     const result = page.getByTestId("lint-result");
     await expect(result).toHaveAttribute("data-passed", "false");
-    await expect(page.getByTestId("lint-errors")).toContainText("Owner is missing");
+    await expect(page.getByTestId("lint-errors")).toContainText("Owner");
     await expect(page.getByTestId("lint-errors")).toContainText("Prompt injection");
-    await expect(page.getByTestId("lint-errors")).toContainText("Secret pattern");
+    await expect(page.getByTestId("lint-errors")).toContainText("Secret");
 
     await page.getByTestId("lint-fix").click();
     await expect(result).toHaveAttribute("data-passed", "true");

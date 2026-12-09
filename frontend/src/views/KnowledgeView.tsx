@@ -2,6 +2,7 @@ import { ArrowUpRight, CheckCircle2, ClipboardCheck, FileCheck2, OctagonX, Trian
 import { useEffect, useState } from "react";
 import { Badge, Card, ErrorNote, Loading } from "../components/ui";
 import { useAsync } from "../hooks/useAsync";
+import { lintMessage } from "../lib/api";
 import { useApp } from "../lib/context";
 import { CHECK_TONE, shortHash } from "../lib/format";
 import { SEEDS } from "../lib/mockData";
@@ -215,12 +216,12 @@ function SkillLinter({ onSaved }: { onSaved: () => void }) {
           </div>
           {result.errors.length > 0 && (
             <ul className="mt-2 grid gap-1 pl-5 text-sm" data-testid="lint-errors">
-              {result.errors.map((e) => <li key={e} className="text-block">{e}</li>)}
+              {result.errors.map((e, i) => <li key={i} className="text-block">{lintMessage(e)}</li>)}
             </ul>
           )}
           {result.warnings.length > 0 && (
             <ul className="mt-2 grid gap-1 pl-5 text-sm text-ink-2">
-              {result.warnings.map((w) => <li key={w}>{w}</li>)}
+              {result.warnings.map((w, i) => <li key={i}>{lintMessage(w)}</li>)}
             </ul>
           )}
         </div>

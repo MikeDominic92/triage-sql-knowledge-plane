@@ -376,3 +376,17 @@ def test_promote_validation(client: TestClient) -> None:
     ok = client.post("/api/kb/promote", json={"profile_id": "linear-async-support", "defect_tag": "orphan", "title": "Skip deleted issues in delivery ETL"})
     assert ok.status_code == 200
     assert json.loads(json.dumps(ok.json()))["backlog_item"]["title"] == "Skip deleted issues in delivery ETL"
+
+
+@pytest.mark.parametrize("slashes", ["sqlite:///", "sqlite:////"])
+def test_sql_presets_run_with_extra_slash_absolute_urls(tmp_path, slashes: str) -> None:
+    """sqlite:////abs and sqlite://///abs must both reach the read-only sandbox."""
+    url = f"{slashes}{tmp_path / 'slashes.db'}"
+    app = create_app(Settings.from_env(database_url=url, llm_mode="mock"), frontend_dist=tmp_path / "no-dist")
+    assert str(app.state.db.path).startswith(str(tmp_path))
+    client = TestClient(app)
+    for profile in PROFILES:
+        for preset in client.get(f"/api/sql/presets?profile={profile}").json()["presets"]:
+            res = client.post("/api/sql/query", json={"profile_id": profile, "sql": preset["sql"]})
+            assert res.status_code == 200, (profile, preset["id"], res.text)
+            assert res.json()["row_count"] >= 0
