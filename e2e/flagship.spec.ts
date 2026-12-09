@@ -1,0 +1,330 @@
+import { test as base, expect, type Page } from "@playwright/test";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// ResolveGraph flagship suite. Every test runs in all 8 projects
+// (320, 390, 768, 1440 widths x light and dark themes) and fails on any
+// console error, page error, or horizontal overflow it observes.
+
+export interface FlagshipOptions {
+  theme: "light" | "dark";
+}
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SHOTS = path.join(HERE, "screenshots");
+const ARCH_CARD_OUT = process.env.ARCH_CARD_OUT ?? path.join(HERE, "..", "docs", "architecture-card.png");
+
+const PROFILES = [
+  { id: "afresh-supply-chain-sql", title: "Afresh supply chain SQL", key: "AFR-" },
+  { id: "circana-ai-skills-desk", title: "Circana AI skills desk", key: "CIR-" },
+  { id: "15five-ai-support-ops", title: "15Five AI support ops", key: "FIV-" },
+  { id: "linear-async-support", title: "Linear async support", key: "LIN-" },
+] as const;
+
+const VIEWS = ["triage", "sql", "ops", "knowledge", "architecture"] as const;
+
+const test = base.extend<FlagshipOptions & { errors: string[] }>({
+  theme: ["light", { option: true }],
+  errors: async ({ page, theme }, use) => {
+    const errors: string[] = [];
+    page.on("console", (msg) => {
+      if (msg.type() === "error") errors.push(`console: ${msg.text()}`);
+    });
+    page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+    await page.addInitScript((t) => {
+      try {
+        localStorage.setItem("rg-theme", t);
+      } catch {
+        /* ignore */
+      }
+    }, theme);
+    await use(errors);
+    expect(errors, "console and page errors").toEqual([]);
+  },
+});
+
+const isMobile = (page: Page) => (page.viewportSize()?.width ?? 1440) <= 390;
+
+async function open(page: Page, query = "") {
+  await page.goto(`/?${query}`);
+  await expect(page.getByTestId("top-chrome")).toBeVisible();
+  await expect(page.getByTestId("profile-title")).not.toBeEmpty();
+}
+
+async function gotoView(page: Page, view: (typeof VIEWS)[number]) {
+  await page.getByTestId(`tab-${view}`).click();
+  await expect(page.getByTestId(`panel-${view}`)).toBeVisible();
+}
+
+async function expectNoOverflow(page: Page, label: string) {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth, `horizontal overflow on ${label}`).toBeLessThanOrEqual(clientWidth);
+}
+
+/** Every visible control must be at least 44x44 CSS px on phone widths. */
+async function smallTargets(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const sel = 'button, a[href], input:not([type="hidden"]), select, textarea, [role="tab"], [role="button"], [role="checkbox"], [role="combobox"], [role="switch"]';
+    const out: string[] = [];
+    document.querySelectorAll<HTMLElement | SVGElement>(sel).forEach((el) => {
+      if (el.closest("[hidden]") || el.closest(".sr-only")) return;
+      // Headless primitives keep a visually hidden native input for form submission.
+      if (el.tagName === "INPUT" && (el.getAttribute("aria-hidden") === "true" || (el as HTMLElement).tabIndex < 0)) return;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) return;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === "hidden" || cs.display === "none") return;
+      if (r.width < 44 || r.height < 44) {
+        const name = el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 40) ?? el.tagName;
+        out.push(`${el.tagName.toLowerCase()} "${name}" ${Math.round(r.width)}x${Math.round(r.height)}`);
+      }
+    });
+    return out;
+  });
+}
+
+/** WCAG 2.2 AA text contrast over every visible text node, resolved to sRGB via canvas. */
+async function contrastFailures(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+    const cache = new Map<string, [number, number, number, number]>();
+    const rgba = (css: string): [number, number, number, number] => {
+      const hit = cache.get(css);
+      if (hit) return hit;
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = "rgba(0,0,0,0)";
+      ctx.fillStyle = css;
+      ctx.fillRect(0, 0, 1, 1);
+      const d = ctx.getImageData(0, 0, 1, 1).data;
+      const v: [number, number, number, number] = [d[0]!, d[1]!, d[2]!, d[3]! / 255];
+      cache.set(css, v);
+      return v;
+    };
+    const over = (top: [number, number, number, number], under: [number, number, number]): [number, number, number] => [
+      top[0] * top[3] + under[0] * (1-top[3]),
+      top[1] * top[3] + under[1] * (1-top[3]),
+      top[2] * top[3] + under[2] * (1-top[3]),
+    ];
+    const lum = ([r, g, b]: [number, number, number]) => {
+      const f = (c: number) => {
+        const s = c / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const backdrop = (el: Element): [number, number, number] => {
+      const chain: Element[] = [];
+      for (let e: Element | null = el; e; e = e.parentElement) chain.push(e);
+      let base: [number, number, number] = [255, 255, 255];
+      for (const e of chain.reverse()) {
+        const bg = rgba(getComputedStyle(e).backgroundColor);
+        if (bg[3] > 0) base = over(bg, base);
+      }
+      return base;
+    };
+    const fails: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const seen = new Set<Element>();
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const el = n.parentElement;
+      if (!el || seen.has(el) || !n.textContent?.trim()) continue;
+      seen.add(el);
+      if (el.closest("svg, [hidden], .sr-only, [aria-hidden='true'], button:disabled, option")) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      const cs = getComputedStyle(el);
+      if (cs.visibility === "hidden" || Number(cs.opacity) < 1) continue;
+      let faded = false;
+      for (let e: Element | null = el; e; e = e.parentElement) if (Number(getComputedStyle(e).opacity) < 1) faded = true;
+      if (faded) continue;
+      const bg = backdrop(el);
+      const fg = over(rgba(cs.color), bg);
+      const L1 = lum(fg);
+      const L2 = lum(bg);
+      const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
+      const size = parseFloat(cs.fontSize);
+      const bold = Number(cs.fontWeight) >= 700;
+      const need = size >= 24 || (bold && size >= 18.66) ? 3 : 4.5;
+      if (ratio + 0.01 < need) fails.push(`${ratio.toFixed(2)} < ${need}: "${n.textContent.trim().slice(0, 40)}"`);
+    }
+    return fails;
+  });
+}
+
+// ---------------------------------------------------------------------------
+
+test.describe("ResolveGraph flagship", () => {
+  test("every view renders with zero overflow, AA contrast, and saved screenshots", async ({ page, errors, theme }, info) => {
+    void errors;
+    await open(page);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    const dir = path.join(SHOTS, info.project.name);
+    fs.mkdirSync(dir, { recursive: true });
+    for (const view of VIEWS) {
+      await gotoView(page, view);
+      await page.waitForLoadState("networkidle");
+      await page.waitForTimeout(250);
+      await expectNoOverflow(page, `${view} ${info.project.name}`);
+      const contrast = await contrastFailures(page);
+      expect(contrast, `contrast failures on ${view}`).toEqual([]);
+      if (isMobile(page)) {
+        expect(await smallTargets(page), `touch targets below 44px on ${view}`).toEqual([]);
+      }
+      await page.screenshot({ path: path.join(dir, `${view}.png`), fullPage: true });
+    }
+  });
+
+  test("theme toggle switches day and night instantly and persists", async ({ page, errors, theme }) => {
+    void errors;
+    await open(page);
+    const other = theme === "light" ? "dark" : "light";
+    await page.getByTestId("theme-toggle").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", other);
+    expect(await page.evaluate(() => localStorage.getItem("rg-theme"))).toBe(other);
+    await page.getByTestId("theme-toggle").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+  });
+
+  test("profile switcher swaps all 4 presets and syncs ?profile= in under a second", async ({ page, errors }) => {
+    void errors;
+    await open(page);
+    for (const p of [...PROFILES.slice(1), PROFILES[0]]) {
+      await page.getByTestId("profile-switcher").click();
+      const option = page.getByTestId(`profile-option-${p.id}`);
+      await expect(option).toBeVisible();
+      const t0 = Date.now();
+      await option.click();
+      await expect(page.getByTestId("profile-title")).toHaveText(p.title);
+      await expect(page.getByTestId("ticket-row").first()).toContainText(p.key);
+      expect(Date.now()-t0, `switch to ${p.id} (ms)`).toBeLessThan(1000);
+      await expect(page).toHaveURL(new RegExp(`profile=${p.id}`));
+      await expectNoOverflow(page, `profile ${p.id}`);
+    }
+    // Deep link loads the preset directly.
+    await page.goto("/?profile=linear-async-support&view=sql");
+    await expect(page.getByTestId("profile-title")).toHaveText("Linear async support");
+    await expect(page.getByTestId("panel-sql")).toBeVisible();
+  });
+
+  test("SQL lab runs a read only query and deterministically rejects DROP TABLE", async ({ page, errors }) => {
+    void errors;
+    await open(page, "profile=afresh-supply-chain-sql&view=sql");
+    await expect(page.getByTestId("sql-editor")).toHaveValue(/^WITH /);
+    await page.getByTestId("run-sql").click();
+    await expect(page.getByTestId("sql-result")).toBeVisible();
+    expect(Number(await page.getByTestId("sql-row-count").textContent())).toBeGreaterThan(0);
+    await expect(page.getByTestId("fault-attribution")).toContainText("Upstream Data");
+
+    await page.getByTestId("preset-orphan").click();
+    await page.getByTestId("run-sql").click();
+    await expect(page.getByTestId("sql-result")).toBeVisible();
+    expect(Number(await page.getByTestId("sql-row-count").textContent())).toBeGreaterThan(0);
+
+    await page.getByTestId("test-write-block").click();
+    const blocked = page.getByTestId("sql-blocked");
+    await expect(blocked).toBeVisible();
+    await expect(blocked).toContainText("HTTP 400");
+    await expect(blocked).toContainText("DROP");
+    await expect(page.getByTestId("sql-editor")).toHaveValue("DROP TABLE tickets;");
+    await expectNoOverflow(page, "sql lab with results");
+  });
+
+  test("human approval desk mints a SHA-256 receipt and verifies the chain", async ({ page, errors }) => {
+    void errors;
+    await open(page, "profile=afresh-supply-chain-sql&view=triage");
+    await page.getByTestId("ticket-row").nth(1).click();
+    await expect(page.getByTestId("step-5")).toBeVisible();
+    await expect(page.getByTestId("coverage-bar")).toBeVisible();
+    await page.getByTestId("approve-receipt").click();
+    const hash = page.getByTestId("receipt-hash");
+    await expect(hash).toHaveText(/^[0-9a-f]{64}$/);
+    await expect(page.getByTestId("chain-badge")).toContainText("Chain verified");
+
+    await page.getByTestId("ticket-row").nth(2).click();
+    await page.getByTestId("reject").click();
+    await expect(page.getByTestId("receipt-card")).toContainText("#2");
+    await expect(page.getByTestId("chain-badge")).toContainText("Chain verified");
+  });
+
+  test("knowledge factory linter rejects an unsafe skill and passes after the fix", async ({ page, errors }) => {
+    void errors;
+    await open(page, "profile=circana-ai-skills-desk&view=knowledge");
+    await page.getByTestId("run-lint").click();
+    const result = page.getByTestId("lint-result");
+    await expect(result).toHaveAttribute("data-passed", "false");
+    await expect(page.getByTestId("lint-errors")).toContainText("Owner is missing");
+    await expect(page.getByTestId("lint-errors")).toContainText("Prompt injection");
+    await expect(page.getByTestId("lint-errors")).toContainText("Secret pattern");
+
+    await page.getByTestId("lint-fix").click();
+    await expect(result).toHaveAttribute("data-passed", "true");
+    await expect(page.getByTestId("skill-registry")).toContainText("bulk-chat-exporter");
+
+    await page.getByTestId("promote-kb").click();
+    await expect(page.getByTestId("promote-result")).toContainText("Receipt");
+  });
+
+  test("eval scorecard drawer shows 56/56 and a 0.00 leak rate", async ({ page, errors }) => {
+    void errors;
+    await open(page);
+    await page.getByTestId("open-evals").click();
+    const drawer = page.getByTestId("eval-drawer");
+    await expect(drawer).toBeVisible();
+    await expect(page.getByTestId("eval-pass")).toHaveText("56/56");
+    await expect(page.getByTestId("eval-leak")).toHaveText("0.00");
+    await expect(drawer).toContainText("Brier Skill Score");
+    await expect(drawer).toContainText("Wilson 95% CI");
+    expect(await contrastFailures(page), "contrast inside eval drawer").toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+
+    await page.getByTestId("open-tour").click();
+    await expect(page.getByTestId("tour-drawer")).toContainText("90 second guided tour");
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("tour-drawer")).toBeHidden();
+  });
+
+  test("architecture graph inspects nodes and downloads a standalone SVG", async ({ page, errors }) => {
+    void errors;
+    await open(page, "view=architecture");
+    await expect(page.locator("#architecture-showcase-card")).toBeVisible();
+    await page.getByTestId("arch-node-sql").click();
+    await expect(page.getByTestId("arch-inspector-title")).toHaveText("Read only SQL lab");
+    await page.getByTestId("arch-node-ledger").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("arch-inspector-title")).toHaveText("SHA-256 receipts");
+    await expect(page.getByTestId("proof-badges")).toContainText("56/56 golden evals");
+
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByTestId("download-svg").click()]);
+    expect(download.suggestedFilename()).toBe("resolvegraph-architecture.svg");
+    const file = await download.path();
+    const svg = fs.readFileSync(file, "utf8");
+    expect(svg.startsWith("<?xml")).toBe(true);
+    expect(svg).toContain("<svg");
+    expect(svg).not.toContain("var(--");
+    await expectNoOverflow(page, "architecture");
+  });
+
+  test("captures the 1440x900 architecture showcase card", async ({ page, errors, theme }, info) => {
+    void errors;
+    test.skip(!info.project.name.startsWith("desktop-1440"), "card capture runs on the 1440 projects only");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/?capture=architecture&profile=afresh-supply-chain-sql");
+    const card = page.locator("#architecture-showcase-card");
+    await expect(card).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const box = await card.boundingBox();
+    expect(Math.round(box!.width)).toBe(1440);
+    expect(Math.round(box!.height)).toBe(900);
+    const out = theme === "light" ? ARCH_CARD_OUT : path.join(SHOTS, info.project.name, "architecture-card-dark.png");
+    fs.mkdirSync(path.dirname(out), { recursive: true });
+    await card.screenshot({ path: out });
+    expect(fs.statSync(out).size).toBeGreaterThan(20_000);
+  });
+});

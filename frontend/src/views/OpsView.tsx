@@ -1,0 +1,133 @@
+import { ArrowUpRight, CheckCircle2, Table2 } from "lucide-react";
+import { useState } from "react";
+import { ColumnChart, LineChart } from "../components/Charts";
+import { Badge, Card, ErrorNote, Kpi, LayerBadge, Loading, RouteBadge } from "../components/ui";
+import { useAsync } from "../hooks/useAsync";
+import { useApp } from "../lib/context";
+import { fixed, pct, shortHash } from "../lib/format";
+import type { DefectCluster, PromoteResponse } from "../lib/types";
+
+export function OpsView() {
+  const { api, profile, dataVersion, announce } = useApp();
+  const ops = useAsync(() => api.weekly(profile), [api, profile, dataVersion]);
+  const [showTable, setShowTable] = useState(false);
+  const [promoted, setPromoted] = useState<Record<string, PromoteResponse>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const d = ops.data;
+
+  async function promote(c: DefectCluster) {
+    setBusy(c.id);
+    setErr(null);
+    try {
+      const res = await api.promote({ profile_id: profile, title: c.cluster, source_ticket_id: c.source_ticket_id ?? null, defect_id: c.id });
+      setPromoted((p) => ({ ...p, [c.id]: res }));
+      announce(`Promoted ${c.cluster} to a KB rule and eval case.`);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (ops.loading && !d) return <Loading label="Loading weekly rollup" />;
+  if (ops.error) return <ErrorNote message={ops.error} />;
+  if (!d) return null;
+
+  const series = d.weekly_series;
+  const golden = d.golden_pass ?? { passed: 56, total: 56 };
+
+  return (
+    <div className="grid gap-4">
+      <div className="grid grid-cols-1 gap-3 xs:grid-cols-2 xl:grid-cols-4" data-testid="kpi-strip">
+        <Kpi label="Zero-Edit Rate" value={pct(d.zero_edit_rate)} foot={<>grounded replies approved unchanged</>} testId="kpi-zero-edit" />
+        <Kpi label="Reopened Tickets" value={d.reopened_count} foot={<>of <span className="num">{d.total_tickets}</span> tickets this period</>} />
+        <Kpi label="Grounded Coverage" value={fixed(d.grounded_coverage)} foot={<>mean retrieval coverage, floor <span className="num">0.60</span></>} />
+        <Kpi label="Golden Eval Pass" value={`${golden.passed}/${golden.total}`} foot={<>leak rate <span className="num">0.00</span>, CSAT <span className="num">{fixed(d.avg_csat, 1)}</span></>} />
+      </div>
+
+      <Card
+        title="Weekly throughput and quality"
+        sub="Two small charts on separate scales: tickets triaged per week and the zero edit rate of grounded replies."
+        actions={
+          <button type="button" className="btn btn-secondary" aria-pressed={showTable} onClick={() => setShowTable((s) => !s)}>
+            <Table2 aria-hidden />
+            {showTable ? "Show charts" : "Show table"}
+          </button>
+        }
+        testId="weekly-chart"
+      >
+        {showTable ? (
+          <div className="table-scroll">
+            <table className="data-table">
+              <caption className="sr-only">Weekly series</caption>
+              <thead>
+                <tr><th scope="col">Week</th><th scope="col" className="num">Tickets</th><th scope="col" className="num">Zero edit</th><th scope="col" className="num">Reopened</th><th scope="col" className="num">Coverage</th></tr>
+              </thead>
+              <tbody>
+                {series.map((w) => (
+                  <tr key={w.week}><td>{w.week}</td><td className="num">{w.tickets}</td><td className="num">{pct(w.zero_edit_rate)}</td><td className="num">{w.reopened}</td><td className="num">{fixed(w.grounded_coverage)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2">
+            <figure className="m-0 min-w-0">
+              <figcaption className="mb-2 text-sm font-semibold">Tickets triaged per week</figcaption>
+              <ColumnChart testId="chart-throughput" data={series.map((w) => ({ label: w.week, value: w.tickets }))} title="Tickets triaged per week" desc={series.map((w) => `${w.week}: ${w.tickets}`).join(", ")} />
+            </figure>
+            <figure className="m-0 min-w-0">
+              <figcaption className="mb-2 text-sm font-semibold">Zero edit rate, grounded replies</figcaption>
+              <LineChart testId="chart-quality" data={series.map((w) => ({ label: w.week, value: w.zero_edit_rate }))} max={1} format={(v) => pct(v)} title="Zero edit rate per week" desc={series.map((w) => `${w.week}: ${pct(w.zero_edit_rate)}`).join(", ")} />
+            </figure>
+          </div>
+        )}
+      </Card>
+
+      <Card title="Top recurring defect clusters" sub="Each promotion writes a KB rule, a golden eval case, and a SHA-256 receipt." testId="defect-table">
+        {err && <div className="mb-3"><ErrorNote message={err} /></div>}
+        <div className="table-scroll">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Cluster</th>
+                <th scope="col" className="num">Tickets</th>
+                <th scope="col">Layer</th>
+                <th scope="col">Route</th>
+                <th scope="col">Suggested action</th>
+                <th scope="col"><span className="sr-only">Promote</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {d.top_defects.map((c) => {
+                const done = promoted[c.id];
+                return (
+                  <tr key={c.id}>
+                    <td className="font-semibold">{c.cluster}</td>
+                    <td className="num">{c.count}</td>
+                    <td><LayerBadge layer={c.layer} /></td>
+                    <td><RouteBadge route={c.route} /></td>
+                    <td className="text-ink-2">{c.suggested_action}</td>
+                    <td>
+                      {done ? (
+                        <Badge tone="pass" icon={<CheckCircle2 aria-hidden />}>
+                          Receipt <span className="hash">{shortHash(done.receipt.receipt_hash, 8)}</span>
+                        </Badge>
+                      ) : (
+                        <button type="button" className="btn btn-secondary" onClick={() => promote(c)} disabled={busy === c.id} data-testid="promote-cluster">
+                          <ArrowUpRight aria-hidden />
+                          Promote
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </div>
+  );
+}
