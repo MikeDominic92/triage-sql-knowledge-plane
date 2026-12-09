@@ -7,7 +7,7 @@ When a dashboard and a customer disagree, ResolveGraph proves which layer lost t
 [![golden evals](https://img.shields.io/badge/golden%20evals-56%2F56-1F5C3A?style=flat-square)](evals/baseline.json)
 [![sqlite](https://img.shields.io/badge/SQLite%20WASM-3.54.1-9A2617?style=flat-square)](docs/DECISIONS.md)
 
-[30-Second Browser Test](#30-second-browser-test) · [3-Minute Local Verification](#3-minute-local-verification) · [Architecture](docs/ARCHITECTURE.md) · [Engineering Decisions](#engineering-decisions--tradeoffs) · [Security](SECURITY.md)
+[Live Browser Demo](https://resolvegraph-flagship-26.netlify.app/) · [30-Second Browser Test](#30-second-browser-test) · [3-Minute Local Verification](#3-minute-local-verification) · [Architecture](docs/ARCHITECTURE.md) · [Engineering Decisions](#engineering-decisions--tradeoffs) · [Security](SECURITY.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./docs/arch-dark.png">
